@@ -1,0 +1,13 @@
+kind,time_jst,value_m,pdf_page,label
+reading,2019-10-12T16:00,1.80,17,stated with a gauge photo
+reading,2019-10-12T23:00,8.45,17,stated with a gauge photo
+reading,2019-10-13T01:00,11.33,17,stated with a gauge photo
+reading,2019-10-13T03:10,12.45,17,stated with a gauge photo (near the peak)
+reading,2019-10-13T03:20,12.46,12,peak water level (highest 10-minute value)
+reading,2019-10-13T04:00,12.44,12,highest hourly (on the hour) water level; record since 1951
+threshold,,12.25,12,planned levee height
+threshold,,10.75,12,planned high water level (exceeded for 6.5 h)
+threshold,,9.60,12,flood danger water level
+threshold,,9.10,12,evacuation judgement water level
+threshold,,5.00,12,flood warning water level
+threshold,,3.00,12,flood-fighting standby water level

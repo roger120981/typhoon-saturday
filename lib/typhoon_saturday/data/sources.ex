@@ -33,6 +33,30 @@ defmodule TyphoonSaturday.Data.Sources do
       "licence" => @jma_terms,
       "credit" => "Source: Japan Meteorological Agency (RSMC Tokyo) best track data, edited"
     },
+    "jma_amedas" => %{
+      "name" => "JMA past weather data, 10-minute values, AMeDAS Hakone (0390), 10-13 Oct 2019",
+      "url" =>
+        "https://www.data.jma.go.jp/stats/etrn/view/10min_a1.php?prec_no=46&block_no=0390&year=2019&month=10&day=12&view=p1",
+      "licence" => @jma_terms,
+      "credit" => "Source: Japan Meteorological Agency website (AMeDAS Hakone), edited"
+    },
+    "jma_station" => %{
+      "name" => "JMA past weather data, 10-minute values, Yokkaichi (47684), 11-13 Oct 2019",
+      "url" =>
+        "https://www.data.jma.go.jp/stats/etrn/view/10min_s1.php?prec_no=53&block_no=47684&year=2019&month=10&day=12&view=p1",
+      "licence" => @jma_terms,
+      "credit" => "Source: Japan Meteorological Agency website (Yokkaichi), edited"
+    },
+    "mlit_chikuma" => %{
+      "name" =>
+        "MLIT Hokuriku Regional Development Bureau, Chikuma River Office: flash report on the " <>
+          "Chikuma and Sai rivers flood of Typhoon Hagibis (PDF, updated 17 June 2020)",
+      "url" => "https://www.hrr.mlit.go.jp/chikuma/",
+      "licence" =>
+        "MLIT website terms of use (Government of Japan Standard Terms of Use 2.0, " <>
+          "compatible with CC BY 4.0)",
+      "credit" => "Source: MLIT Chikuma River Office flash report, edited"
+    },
     "jma_report" => %{
       "name" => "JMA disaster report: Typhoon Hagibis (No. 19), 10-13 October 2019",
       "url" => "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html",

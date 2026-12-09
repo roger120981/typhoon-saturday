@@ -158,6 +158,108 @@
       "notes": ["Not a plugin value. JMA 10-minute winds must not be mixed with the JTWC 1-minute series."],
       "sources": ["jma_besttrack", "jma_report"],
       "title": "Typhoon Hagibis milestones from the JMA best track (10-minute winds), for labels"
+    },
+    {
+      "bytes": 20714,
+      "credit": "Source: Japan Meteorological Agency website (AMeDAS Hakone), edited",
+      "field_type": "time-series-field",
+      "file": "hakone_rain_10min.json",
+      "kind": "edited",
+      "notes": ["10-minute values stamped at the end of each interval, JST converted to UTC."],
+      "sources": ["jma_amedas"],
+      "title": "Hakone 10-minute rainfall, 10-13 Oct 2019 (JST days)"
+    },
+    {
+      "bytes": 21581,
+      "credit": "Source: Japan Meteorological Agency website (AMeDAS Hakone), edited",
+      "field_type": "time-series-field",
+      "file": "hakone_rain_cumulative.json",
+      "kind": "derived",
+      "notes": ["10-minute values stamped at the end of each interval, JST converted to UTC."],
+      "sources": ["jma_amedas"],
+      "title": "Hakone cumulative rainfall from 00:00 JST 10 Oct 2019"
+    },
+    {
+      "bytes": 15646,
+      "credit": "Source: Japan Meteorological Agency website (Yokkaichi), edited",
+      "field_type": "time-series-field",
+      "file": "yokkaichi_rain_10min.json",
+      "kind": "edited",
+      "notes": ["10-minute values stamped at the end of each interval, JST converted to UTC."],
+      "sources": ["jma_station"],
+      "title": "Yokkaichi 10-minute rainfall, 11-13 Oct 2019 (JST days)"
+    },
+    {
+      "bytes": 16799,
+      "credit": "Source: Japan Meteorological Agency website (Yokkaichi), edited",
+      "field_type": "time-series-field",
+      "file": "yokkaichi_pressure_sea_level.json",
+      "kind": "edited",
+      "notes": ["10-minute values stamped at the end of each interval, JST converted to UTC."],
+      "sources": ["jma_station"],
+      "title": "Yokkaichi sea-level pressure, 11-13 Oct 2019"
+    },
+    {
+      "bytes": 15645,
+      "credit": "Source: Japan Meteorological Agency website (Yokkaichi), edited",
+      "field_type": "time-series-field",
+      "file": "yokkaichi_wind_mean.json",
+      "kind": "edited",
+      "notes": ["10-minute values stamped at the end of each interval, JST converted to UTC."],
+      "sources": ["jma_station"],
+      "title": "Yokkaichi 10-minute mean wind speed, 11-13 Oct 2019"
+    },
+    {
+      "bytes": 15782,
+      "credit": "Source: Japan Meteorological Agency website (Yokkaichi), edited",
+      "field_type": "time-series-field",
+      "file": "yokkaichi_wind_gust.json",
+      "kind": "edited",
+      "notes": ["10-minute values stamped at the end of each interval, JST converted to UTC."],
+      "sources": ["jma_station"],
+      "title": "Yokkaichi peak gust in each 10 minutes, 11-13 Oct 2019"
+    },
+    {
+      "bytes": 702,
+      "credit": "Source: MLIT Chikuma River Office flash report, edited",
+      "field_type": "time-series-field",
+      "file": "tategahana_water_level.json",
+      "kind": "edited",
+      "notes": ["Sparse: only the 6 levels stated in the MLIT flash report (peak and record values, and the readings given with gauge photos). The report's hydrograph is an image and was not digitized.", "Levels are metres above the gauge zero, not an elevation."],
+      "sources": ["mlit_chikuma"],
+      "thresholds_m": [
+        {
+          "label": "planned levee height",
+          "pdf_page": 12,
+          "value_m": 12.25
+        },
+        {
+          "label": "planned high water level (exceeded for 6.5 h)",
+          "pdf_page": 12,
+          "value_m": 10.75
+        },
+        {
+          "label": "flood danger water level",
+          "pdf_page": 12,
+          "value_m": 9.6
+        },
+        {
+          "label": "evacuation judgement water level",
+          "pdf_page": 12,
+          "value_m": 9.1
+        },
+        {
+          "label": "flood warning water level",
+          "pdf_page": 12,
+          "value_m": 5.0
+        },
+        {
+          "label": "flood-fighting standby water level",
+          "pdf_page": 12,
+          "value_m": 3.0
+        }
+      ],
+      "title": "Chikuma River water level at Tategahana (stated values, sparse)"
     }
   ],
   "sources": {
@@ -167,6 +269,13 @@
       "name": "IBTrACS v04r01, storm 2019278N16165 (HAGIBIS), CSV rows",
       "retrieved": "2026-12-08",
       "url": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/"
+    },
+    "jma_amedas": {
+      "credit": "Source: Japan Meteorological Agency website (AMeDAS Hakone), edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA past weather data, 10-minute values, AMeDAS Hakone (0390), 10-13 Oct 2019",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/stats/etrn/view/10min_a1.php?prec_no=46&block_no=0390&year=2019&month=10&day=12&view=p1"
     },
     "jma_besttrack": {
       "credit": "Source: Japan Meteorological Agency (RSMC Tokyo) best track data, edited",
@@ -182,12 +291,26 @@
       "retrieved": "2026-12-08",
       "url": "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html"
     },
+    "jma_station": {
+      "credit": "Source: Japan Meteorological Agency website (Yokkaichi), edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA past weather data, 10-minute values, Yokkaichi (47684), 11-13 Oct 2019",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/stats/etrn/view/10min_s1.php?prec_no=53&block_no=47684&year=2019&month=10&day=12&view=p1"
+    },
     "jtwc": {
       "credit": "Joint Typhoon Warning Center (JTWC) best track",
       "licence": "US Government work, not subject to copyright in the United States",
       "name": "Joint Typhoon Warning Center best track, WP20 2019 (Hagibis), b-deck bwp202019.dat",
       "retrieved": "2026-12-08",
       "url": "https://www.metoc.navy.mil/jtwc/products/best-tracks/2019/2019s-bwp/bwp2019.zip"
+    },
+    "mlit_chikuma": {
+      "credit": "Source: MLIT Chikuma River Office flash report, edited",
+      "licence": "MLIT website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "MLIT Hokuriku Regional Development Bureau, Chikuma River Office: flash report on the Chikuma and Sai rivers flood of Typhoon Hagibis (PDF, updated 17 June 2020)",
+      "retrieved": "2026-12-08",
+      "url": "https://www.hrr.mlit.go.jp/chikuma/"
     }
   }
 }

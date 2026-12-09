@@ -11,7 +11,7 @@ defmodule TyphoonSaturday.Data.Build do
   raw files always give the same bytes.
   """
 
-  alias TyphoonSaturday.Data.{JmaBestTrack, Json, Jtwc, Sources, StormTrack}
+  alias TyphoonSaturday.Data.{JmaBestTrack, Json, Jtwc, Sources, StormTrack, TimeSeries}
 
   @type item :: %{
           file: String.t(),
@@ -27,7 +27,7 @@ defmodule TyphoonSaturday.Data.Build do
   @doc "Every output item built from `raw_dir`."
   @spec items(Path.t()) :: [item()]
   def items(raw_dir) do
-    storm_items(raw_dir)
+    storm_items(raw_dir) ++ TimeSeries.items(raw_dir)
   end
 
   @doc "Every output file as `{name, content}`, the manifest last."

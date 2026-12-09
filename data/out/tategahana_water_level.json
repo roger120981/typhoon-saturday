@@ -1,0 +1,18 @@
+{
+  "datum": "Tategahana gauge zero",
+  "interval_s": null,
+  "label": "Chikuma River water level at Tategahana, 12-13 Oct 2019 (stated values)",
+  "points": [
+    ["2019-10-12T07:00:00Z", 1.8],
+    ["2019-10-12T14:00:00Z", 8.45],
+    ["2019-10-12T16:00:00Z", 11.33],
+    ["2019-10-12T18:10:00Z", 12.45],
+    ["2019-10-12T18:20:00Z", 12.46],
+    ["2019-10-12T19:00:00Z", 12.44]
+  ],
+  "source": "MLIT Hokuriku Regional Development Bureau, Chikuma River Office: flash report on the Chikuma and Sai rivers flood (updated 17 Jun 2020), stated values, JST converted to UTC. Edited.",
+  "source_url": "https://www.hrr.mlit.go.jp/chikuma/",
+  "time_zone": "UTC",
+  "unit": "m",
+  "variable": "water_level"
+}
