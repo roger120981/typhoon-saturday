@@ -89,6 +89,7 @@ $ docker compose up -d
 - The proxy must send `X-Forwarded-Proto`, which the app trusts only from loopback and private addresses. Plain-HTTP requests without it are redirected to HTTPS.
 - `GET /healthz` answers `{"status":"ok"}`; the container's health check uses it.
 - Without `CMS_URL` the container serves the snapshot it was built with.
+- The visit counter is optional: with `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` both set, the page loads that Umami script, which counts visits without cookies. With either unset, as in development and tests, the page loads no counter.
 - Without Docker, `MIX_ENV=prod mix do assets.setup + compile + assets.deploy + release` builds the release, and `_build/prod/rel/typhoon_saturday/bin/server` starts it with `PHX_HOST`, `SECRET_KEY_BASE` and optionally `PORT` (default 3000) set.
 
 ## License

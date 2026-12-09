@@ -14,12 +14,16 @@ defmodule TyphoonSaturdayWeb.MainLayout do
   switch under the reader's eyes. The app's script is a classic deferred
   script rather than a `js_import`: Hologram builds one bundle per page and
   would run an imported module again for each of them.
+
+  The visit counter's script (`TyphoonSaturdayWeb.VisitCounter`) is loaded
+  only when the deployment configures one.
   """
 
   use Hologram.Component
 
   alias Hologram.UI.Runtime
   alias TyphoonSaturdayWeb.Endpoint
+  alias TyphoonSaturdayWeb.VisitCounter
 
   prop :page_title, :string, default: "The Weekend the Typhoon Took Saturday"
 
@@ -36,7 +40,8 @@ defmodule TyphoonSaturdayWeb.MainLayout do
       app_js: Endpoint.static_path("/assets/js/app.js"),
       boot_js: Endpoint.static_path("/assets/js/boot.js"),
       gothic_font: Endpoint.static_path("/fonts/routed-gothic.woff2"),
-      literata_font: Endpoint.static_path("/fonts/literata.woff2")
+      literata_font: Endpoint.static_path("/fonts/literata.woff2"),
+      counter: VisitCounter.script()
     )
   end
 
@@ -58,6 +63,9 @@ defmodule TyphoonSaturdayWeb.MainLayout do
         <script src={@boot_js}></script>
         <Runtime />
         <script defer src={@app_js}></script>
+        {%if @counter}
+          <script defer src={@counter.src} data-website-id={@counter.website_id}></script>
+        {/if}
       </head>
       <body>
         <slot />

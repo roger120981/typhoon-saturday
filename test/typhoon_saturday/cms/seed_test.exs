@@ -97,6 +97,10 @@ defmodule TyphoonSaturday.CMS.SeedTest do
     story = entry(entries, "story", "story")
     refute story.data["title"] =~ "F1"
     assert Enum.any?(story.data["notices"], &(&1 =~ "Unofficial"))
+
+    assert "This page counts visits without cookies and does not collect personal data." in story.data[
+             "notices"
+           ]
   end
 
   test "transcripts come from the narration cues and point at the served recordings",

@@ -41,6 +41,14 @@ if config_env() != :test do
       end
   end
 
+  # The visit counter (TyphoonSaturdayWeb.VisitCounter): Umami's script URL and
+  # the site's ID. With both set the page loads the script; otherwise nothing.
+  case {System.get_env("UMAMI_SCRIPT_URL", ""), System.get_env("UMAMI_WEBSITE_ID", "")} do
+    {"", _id} -> :ok
+    {_url, ""} -> :ok
+    {url, id} -> config :typhoon_saturday, :visit_counter, script_url: url, website_id: id
+  end
+
   # The secret of the CMS's webhook to POST /cms/refresh; unset, the route is off.
   case System.get_env("CMS_WEBHOOK_SECRET", "") do
     "" -> :ok
