@@ -84,6 +84,18 @@ defmodule TyphoonSaturdayWeb.ChartStyleTest do
     end
   end
 
+  test "lightens roads as the chart closes in, so the circuit and rivers lead",
+       %{style: style} do
+    for layer <- layers(style, &(&1["source-layer"] == "transportation")) do
+      assert ["interpolate", ["linear"], ["zoom"], _zoom, far | stops] =
+               layer["paint"]["line-opacity"],
+             layer["id"]
+
+      near = List.last(stops)
+      assert near < far and near <= 0.4, layer["id"]
+    end
+  end
+
   test "leaves an empty graticule for the browser to rule", %{style: style} do
     assert style["sources"]["graticule"] == %{
              "type" => "geojson",

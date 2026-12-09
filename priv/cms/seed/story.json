@@ -97,7 +97,7 @@
         "Qualifying would move to Sunday morning, four hours before the race, if the track was fit to use."
       ],
       "accent": "#2b4c6f",
-      "camera": {"center": [136.5327, 34.8437], "zoom": 13.9, "pitch": 0, "bearing": 0, "duration_ms": 4000, "mode": "ease"},
+      "camera": {"center": [136.5327, 34.8437], "zoom": 14.75, "pitch": 0, "bearing": 0, "duration_ms": 4000, "mode": "ease"},
       "narration": "02.mp3",
       "storm_tracks": [],
       "series": [],

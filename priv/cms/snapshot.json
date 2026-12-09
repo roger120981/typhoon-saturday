@@ -96,7 +96,7 @@
             "duration_ms": 4000,
             "mode": "ease",
             "pitch": 0,
-            "zoom": 13.9
+            "zoom": 14.75
           },
           "key": "friday-the-call",
           "narration": {
@@ -164,7 +164,7 @@
             ]
           },
           "position": 2,
-          "seed_hash": "3515d9e8ed0b4d785499e3c897897971081c0859a278d34f13aa91476556f936",
+          "seed_hash": "3ed00aee6ef1389a185ed1f1a02e62f17017040d816f69a822eef3365fc1506e",
           "title": "Friday: the call"
         },
         "id": "seed:chapter:friday-the-call",

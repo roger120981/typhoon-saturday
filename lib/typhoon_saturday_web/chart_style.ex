@@ -116,8 +116,11 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
     ]
   end
 
-  # Pencil roads, only where they help find the circuit.
+  # Pencil roads, only where they help find the circuit, and lighter as the
+  # chart closes in, so that the circuit and the rivers lead.
   defp roads do
+    opacity = ["interpolate", ["linear"], ["zoom"], 9, 0.8, 11, 0.5, 14, 0.32]
+
     road = fn id, classes, minzoom, width ->
       %{
         "id" => id,
@@ -131,7 +134,7 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
           ["!=", ["get", "brunnel"], "tunnel"]
         ],
         "layout" => %{"line-join" => "round", "line-cap" => "round"},
-        "paint" => %{"line-color" => @pencil, "line-width" => width}
+        "paint" => %{"line-color" => @pencil, "line-width" => width, "line-opacity" => opacity}
       }
     end
 
@@ -154,8 +157,8 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "filter" => ["==", ["get", "class"], "river"],
         "paint" => %{
           "line-color" => @ink,
-          "line-opacity" => 0.6,
-          "line-width" => ["interpolate", ["linear"], ["zoom"], 6, 0.4, 12, 1]
+          "line-opacity" => 0.7,
+          "line-width" => ["interpolate", ["linear"], ["zoom"], 6, 0.4, 10, 1, 13, 1.75]
         }
       },
       %{
