@@ -40,6 +40,8 @@ test("chapter 2 follows Friday at regional scale, then closes on the circuit", (
   assert.ok(circuit.circuit > 0 && circuit.circuit < 1);
   assert.equal(chartState("friday-the-call", 0.95).circuit, 1);
   assert.equal(circuit.readout, false);
+  // It hands the day scale on to chapter 3 at Saturday's midnight.
+  assert.equal(chartState("friday-the-call", 1).time, at("2019-10-11T15:00:00Z"));
 });
 
 test("Saturday is called once the chart reaches Friday morning", () => {
@@ -80,16 +82,16 @@ test("with reduced motion, each chapter shows its finished drawing", () => {
 // a note or a pinned record passes the reading line.
 const marks = { p2: 0.25, p3: 0.85, "stage:start": 0.4, "stage:end": 0.7 };
 
-test("chapter 3 brings the storm up to Saturday, then runs Saturday over its records", () => {
+test("chapter 3 is Saturday: it runs 00:00 to 23:50 JST over its records", () => {
   const start = chartState("saturday-the-empty-circuit", 0, { marks });
   const records = chartState("saturday-the-empty-circuit", 0.4, { marks });
   const midday = chartState("saturday-the-empty-circuit", 0.55, { marks });
   const end = chartState("saturday-the-empty-circuit", 0.7, { marks });
 
-  assert.equal(start.time, at("2019-10-11T03:00:00Z")); // Fri 12:00 JST
-  assert.equal(records.time, at("2019-10-11T15:00:00Z")); // Sat 00:00 JST
-  assert.equal(midday.time, at("2019-10-12T03:00:00Z")); // Sat 12:00 JST
-  assert.equal(end.time, at("2019-10-12T15:00:00Z")); // Sun 00:00 JST
+  assert.equal(start.time, at("2019-10-11T15:00:00Z")); // Sat 00:00 JST
+  assert.equal(records.time, at("2019-10-11T15:00:00Z"));
+  assert.ok(Math.abs(midday.time - at("2019-10-12T02:55:00Z")) < 1000); // Sat 11:55 JST
+  assert.equal(end.time, at("2019-10-12T14:50:00Z")); // Sat 23:50 JST
   assert.equal(chartState("saturday-the-empty-circuit", 1, { marks }).time, end.time);
   assert.equal(start.approach, true);
   assert.equal(start.readout, true);
@@ -99,10 +101,10 @@ test("without measured marks, a chapter's stretches fall back to its own default
   const times = [0, 0.2, 0.4, 0.6, 0.8, 1].map((p) => chartState("saturday-the-empty-circuit", p).time);
 
   assert.deepEqual([...times].sort((a, b) => a - b), times);
-  assert.equal(times.at(-1), at("2019-10-12T15:00:00Z"));
+  assert.equal(times.at(-1), at("2019-10-12T14:50:00Z"));
 });
 
-test("chapter 4 frames the landfall, then the Chikuma while its record runs the night", () => {
+test("chapter 4 runs from the landfall to the Chikuma's record, 03:20 on Sunday", () => {
   const lead = chartState("where-the-storm-landed", 0.1, { marks });
   const chikuma = chartState("where-the-storm-landed", 0.3, { marks });
   const record = chartState("where-the-storm-landed", 0.7, { marks });
@@ -110,10 +112,10 @@ test("chapter 4 frames the landfall, then the Chikuma while its record runs the 
   assert.equal(lead.camera, "content");
   assert.equal(lead.places, true);
   assert.equal(lead.milestones, false);
-  assert.equal(lead.time, at("2019-10-12T15:00:00Z"));
+  assert.equal(lead.time, at("2019-10-12T10:00:00Z")); // Sat 19:00 JST
   assert.equal(chikuma.camera, "chikuma");
-  assert.equal(record.time, at("2019-10-12T20:00:00Z")); // Sun 05:00 JST
-  assert.equal(chartState("where-the-storm-landed", 1, { marks }).time, at("2019-10-13T00:00:00Z"));
+  assert.equal(record.time, at("2019-10-12T18:20:00Z")); // Sun 03:20 JST
+  assert.equal(chartState("where-the-storm-landed", 1, { marks }).time, record.time);
   assert.equal(chartState("saturday-the-empty-circuit", 0.5).places, false);
 });
 
@@ -134,9 +136,20 @@ test("chapter 5 runs the reconstructed lap over its pinned record", () => {
 test("with reduced motion, records are complete and the lap stands finished", () => {
   assert.equal(
     chartState("saturday-the-empty-circuit", 0.05, { finished: true, marks }).time,
-    at("2019-10-12T15:00:00Z"),
+    at("2019-10-12T14:50:00Z"),
   );
-  assert.equal(chartState("where-the-storm-landed", 0.05, { finished: true, marks }).time, at("2019-10-13T00:00:00Z"));
+  assert.equal(chartState("where-the-storm-landed", 0.05, { finished: true, marks }).time, at("2019-10-12T18:20:00Z"));
+});
+
+test("a chapter does not show the milestones a later chapter tells", () => {
+  // Chapter 4 tells the landfall, on the JMA's best-track line of 18:00 JST.
+  const landfall = at("2019-10-12T09:00:00Z");
+  const saturday = chartState("saturday-the-empty-circuit", 1, { finished: true, marks });
+
+  assert.ok(saturday.time > landfall);
+  assert.ok(saturday.milestonesBefore <= landfall);
+  assert.equal(chartState("friday-the-call", 0.3).milestonesBefore, Infinity);
+  assert.equal(chartState("it-had-happened-before", 0.3).milestonesBefore, Infinity);
   assert.equal(chartState("sunday-10-am", 0.1, { finished: true, marks }).lap, 1);
 });
 

@@ -253,7 +253,7 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
       // Where the chart marks the places the storm struck, the JMA's
       // milestones stand aside.
       jma.forEach(({ t, group, leader, label, places, width, position }) => {
-        const shown = t <= reached && state.milestones !== false;
+        const shown = t <= reached && t < (state.milestonesBefore ?? Infinity) && state.milestones !== false;
         show(group, shown);
         if (!shown) {
           // (A label or leader shown on its own would show through the group.)

@@ -25,8 +25,12 @@ const CALL_TIME = at("2019-10-11T00:00:00Z"); // Fri 11 Oct, 09:00 JST: "that mo
 const HELD_TIME = at("2019-10-13T00:00:00Z"); // Sun 13 Oct, 09:00 JST
 const FRIDAY_NOON = at("2019-10-11T03:00:00Z"); // Fri 11 Oct, 12:00 JST
 const SATURDAY = at("2019-10-11T15:00:00Z"); // Sat 12 Oct, 00:00 JST
-const SUNDAY = at("2019-10-12T15:00:00Z"); // Sun 13 Oct, 00:00 JST
-const SUNDAY_DAWN = at("2019-10-12T20:00:00Z"); // Sun 13 Oct, 05:00 JST
+const SATURDAY_LATE = at("2019-10-12T14:50:00Z"); // Sat 12 Oct, 23:50 JST
+// The JMA's best-track line that carries the landfall (18:00 JST), and the
+// landfall itself, shortly before 19:00 JST.
+const LANDFALL_LINE = at("2019-10-12T09:00:00Z");
+const LANDFALL = at("2019-10-12T10:00:00Z");
+const CHIKUMA_RECORD = at("2019-10-12T18:20:00Z"); // Sun 13 Oct, 03:20 JST
 
 // Where the marks fall before the runtime has measured them.
 const DEFAULT_MARKS = { p2: 0.35, p3: 0.7, "stage:start": 0.45, "stage:end": 0.75 };
@@ -34,17 +38,20 @@ const DEFAULT_MARKS = { p2: 0.35, p3: 0.7, "stage:start": 0.45, "stage:end": 0.7
 // Thursday 10 to the end of Sunday 13 October, Japan time.
 const WEEKEND = [at("2019-10-09T15:00:00Z"), at("2019-10-13T15:00:00Z")];
 
-// Each chapter's `time` is its keyframes. Its `stages` switch the camera,
-// the storm's readout and its rings, from a progress or mark on; `circuit` is the
-// stretch over which the circuit is drawn, `lap` the one over which the
-// reconstructed lap runs. `approach` draws the storm's closest approach to
-// the circuit once the chart reaches it; `places` marks the places the
-// storm struck, in place of the JMA's milestones.
+// Each chapter's `time` is its keyframes: chapter 2 ends where Saturday
+// begins, chapter 3 is Saturday, chapter 4 runs from the landfall to the
+// Chikuma's record. Its `stages` switch the camera, the storm's readout and
+// its rings, from a progress or mark on; `circuit` is the stretch over which
+// the circuit is drawn, `lap` the one over which the reconstructed lap runs.
+// `approach` draws the storm's closest approach to the circuit once the
+// chart reaches it; `places` marks the places the storm struck, in place of
+// the JMA's milestones; `milestonesBefore` keeps back the milestones a later
+// chapter tells.
 const PLANS = {
   cover: { time: [[0, COVER_TIME]], ink: false, camera: "cover", readout: false },
   "a-storm-the-size-of-a-country": { time: [[0, GENESIS], [1, COVER_TIME]] },
   "friday-the-call": {
-    time: [[0, COVER_TIME], [0.45, FRIDAY_NOON]],
+    time: [[0, COVER_TIME], [0.45, FRIDAY_NOON], [1, SATURDAY]],
     stages: [
       { from: 0, camera: "regional" },
       { from: 0.45, camera: "content", readout: false },
@@ -52,11 +59,12 @@ const PLANS = {
     circuit: [0.5, 0.85],
   },
   "saturday-the-empty-circuit": {
-    time: [[0, FRIDAY_NOON], ["stage:start", SATURDAY], ["stage:end", SUNDAY]],
+    time: [[0, SATURDAY], ["stage:start", SATURDAY], ["stage:end", SATURDAY_LATE]],
     approach: true,
+    milestonesBefore: LANDFALL_LINE,
   },
   "where-the-storm-landed": {
-    time: [[0, SUNDAY], ["stage:start", SUNDAY], ["stage:end", SUNDAY_DAWN], [1, HELD_TIME]],
+    time: [[0, LANDFALL], ["stage:start", LANDFALL], ["stage:end", CHIKUMA_RECORD]],
     stages: [
       { from: 0, camera: "content" },
       { from: "p2", camera: "chikuma", rings: false },
@@ -157,6 +165,7 @@ export function chartState(sectionId, progress, { finished = false, marks = {}, 
     approach: plan.approach ?? false,
     places: plan.places ?? false,
     milestones: !plan.places,
+    milestonesBefore: plan.milestonesBefore ?? Infinity,
     called: time >= CALL_TIME,
   };
 }
