@@ -15,10 +15,12 @@ defmodule TyphoonSaturday.Units do
       iex> TyphoonSaturday.Units.display(figure, "metric")
       "922.5 mm"
 
-  A converted figure keeps the precision of its source: the significant
-  figures of the number as written, at least 2 (3 for speeds) and at most 3,
-  within the decimals each unit is usually given to; pressure in inHg always
-  has two decimals. Number and unit are joined by a no-break space.
+  A converted figure keeps the precision of its source: it is rounded to the
+  place nearest the size of the source's last written digit, so `"10"` km,
+  good to a kilometre, reads as 6 mi and `"190"` km as 118 mi. It keeps at
+  least one significant figure and at most three, within the decimals each
+  unit is usually given to; pressure in inHg always has two decimals. Number
+  and unit are joined by a no-break space.
 
   `assets/js/units.js` is the same module for the browser. Both run the cases
   in `test/fixtures/units/figures.json`, so they cannot drift apart.
@@ -56,14 +58,13 @@ defmodule TyphoonSaturday.Units do
   }
   @metric %{"kt" => "km/h"}
 
-  # How a converted value is rounded: the fewest significant figures it keeps
-  # and the most decimals it shows, or a fixed number of decimals.
-  @rounding %{
-    "in" => {2, 2},
-    "ft" => {2, 1},
-    "mi" => {2, 1},
-    "mph" => {3, 0},
-    "km/h" => {3, 0},
+  # The most decimals a converted value shows, or a fixed number of decimals.
+  @decimals %{
+    "in" => 2,
+    "ft" => 1,
+    "mi" => 1,
+    "mph" => 0,
+    "km/h" => 0,
     "inHg" => {:fixed, 2}
   }
   @max_significant 3
@@ -94,17 +95,17 @@ defmodule TyphoonSaturday.Units do
     us_unit = Map.get(@us, unit) || raise ArgumentError, "unknown unit #{inspect(unit)}"
     text = String.trim(text)
     value = parse!(text)
-    significant = significant_figures(text)
+    places = decimal_places(text)
 
     %{
       value: value,
       unit: unit,
       original: text <> @nbsp <> unit,
-      us: converted(value, significant, unit, us_unit),
+      us: converted(value, places, unit, us_unit),
       metric:
         case @metric[unit] do
           nil -> nil
-          metric_unit -> converted(value, significant, unit, metric_unit)
+          metric_unit -> converted(value, places, unit, metric_unit)
         end
     }
   end
@@ -135,19 +136,24 @@ defmodule TyphoonSaturday.Units do
   end
 
   @doc """
-  Formats `value`, converted into `unit`, to `significant` figures within the
-  unit's rounding, with thousands separators.
+  Formats `value`, converted into `unit`, to the place nearest `resolution`,
+  the size of the source's last written digit in `unit`, with at least one
+  and at most three significant figures, within the unit's decimals, and
+  with thousands separators.
   """
-  @spec format(number(), pos_integer(), String.t()) :: String.t()
-  def format(value, significant, unit) do
+  @spec format(number(), number(), String.t()) :: String.t()
+  def format(value, resolution, unit) do
     decimals =
-      case Map.get(@rounding, unit, {2, 1}) do
+      case Map.get(@decimals, unit, 1) do
         {:fixed, decimals} ->
           decimals
 
-        {min_significant, max_decimals} ->
-          value
-          |> decimals_for(significant |> max(min_significant) |> min(@max_significant))
+        max_decimals ->
+          nearest = -round(:math.log10(resolution))
+
+          nearest
+          |> max(decimals_for(value, 1))
+          |> min(decimals_for(value, @max_significant))
           |> min(max_decimals)
       end
 
@@ -155,28 +161,19 @@ defmodule TyphoonSaturday.Units do
   end
 
   @doc """
-  The significant figures of a number as written: leading zeros never count,
-  and neither do the trailing zeros of a whole number (`"190"` has two).
+  The decimal places of a number as written: `"190"` has none, `"0.50"` two.
   """
-  @spec significant_figures(String.t()) :: non_neg_integer()
-  def significant_figures(text) do
-    digits = String.replace(text, ~r/[^0-9.]/, "")
-
-    {whole, fraction} =
-      case String.split(digits, ".", parts: 2) do
-        [whole, fraction] -> {whole, fraction}
-        [whole] -> {whole, ""}
-      end
-
-    if fraction == "" do
-      whole |> String.trim_leading("0") |> String.trim_trailing("0") |> String.length()
-    else
-      (whole <> fraction) |> String.trim_leading("0") |> String.length()
+  @spec decimal_places(String.t()) :: non_neg_integer()
+  def decimal_places(text) do
+    case String.split(text, ".", parts: 2) do
+      [_whole, fraction] -> fraction |> String.replace(~r/[^0-9]/, "") |> String.length()
+      [_whole] -> 0
     end
   end
 
-  defp converted(value, significant, from, to) do
-    format(convert(value, from, to), significant, to) <> @nbsp <> to
+  defp converted(value, places, from, to) do
+    resolution = convert(:math.pow(10, -places), from, to)
+    format(convert(value, from, to), resolution, to) <> @nbsp <> to
   end
 
   # The decimals that keep `significant` figures; negative to round to tens,

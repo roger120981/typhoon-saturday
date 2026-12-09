@@ -2,10 +2,11 @@
 // metric ones: the browser's half of TyphoonSaturday.Units, for the chart's
 // labels and readouts. Pure; both halves run test/fixtures/units/figures.json.
 //
-// A converted figure keeps the significant figures of its source as written
-// (at least 2, or 3 for speeds; at most 3) within the decimals each unit is
-// usually given to; pressure in inHg always has two decimals. Number and unit
-// are joined by a no-break space.
+// A converted figure keeps the precision of its source: it is rounded to the
+// place nearest the size of the source's last written digit ("10" km reads as
+// 6 mi, "190" km as 118 mi), with at least one and at most three significant
+// figures, within the decimals each unit is usually given to; pressure in inHg
+// always has two decimals. Number and unit are joined by a no-break space.
 
 const NBSP = " ";
 
@@ -31,13 +32,13 @@ const UNITS = {
 const US = { mm: "in", m: "ft", km: "mi", "km/h": "mph", "m/s": "mph", hPa: "inHg", kt: "mph" };
 const METRIC = { kt: "km/h" };
 
-// [fewest significant figures, most decimals], or a fixed number of decimals.
-const ROUNDING = {
-  in: [2, 2],
-  ft: [2, 1],
-  mi: [2, 1],
-  mph: [3, 0],
-  "km/h": [3, 0],
+// The most decimals a converted value shows, or a fixed number of decimals.
+const DECIMALS = {
+  in: 2,
+  ft: 1,
+  mi: 1,
+  mph: 0,
+  "km/h": 0,
   inHg: { fixed: 2 },
 };
 const MAX_SIGNIFICANT = 3;
@@ -64,13 +65,10 @@ export function convert(value, from, to) {
   return (value * fromSize) / toSize;
 }
 
-// Leading zeros never count, nor do the trailing zeros of a whole number.
-export function significantFigures(text) {
-  const digits = String(text).replace(/[^0-9.]/g, "");
-  const [whole, fraction = ""] = digits.split(".", 2);
-
-  if (fraction === "") return whole.replace(/^0+/, "").replace(/0+$/, "").length;
-  return (whole + fraction).replace(/^0+/, "").length;
+// The decimal places of a number as written: "190" has none, "0.50" two.
+export function decimalPlaces(text) {
+  const [, fraction = ""] = String(text).split(".", 2);
+  return fraction.replace(/[^0-9]/g, "").length;
 }
 
 function scaled(value, decimals) {
@@ -98,19 +96,26 @@ function formatDecimals(value, decimals) {
   return `${group(String(Math.trunc(scaledValue / size)))}.${fraction}`;
 }
 
-// Formats `value`, already in `unitName`, to `significant` figures within the
-// unit's rounding, with thousands separators.
-export function format(value, significant, unitName) {
-  const rounding = ROUNDING[unitName] ?? [2, 1];
-  const decimals = rounding.fixed ?? Math.min(
-    decimalsFor(value, Math.min(Math.max(significant, rounding[0]), MAX_SIGNIFICANT)),
-    rounding[1],
+// Formats `value`, already in `unitName`, to the place nearest `resolution`,
+// the size of the source's last written digit in that unit, with at least one
+// and at most three significant figures, within the unit's decimals, and with
+// thousands separators.
+export function format(value, resolution, unitName) {
+  const rounding = DECIMALS[unitName] ?? 1;
+  if (rounding.fixed !== undefined) return formatDecimals(value, rounding.fixed);
+
+  const nearest = -Math.round(Math.log10(resolution));
+  const decimals = Math.min(
+    Math.max(nearest, decimalsFor(value, 1)),
+    decimalsFor(value, MAX_SIGNIFICANT),
+    rounding,
   );
   return formatDecimals(value, decimals);
 }
 
-function converted(value, significant, from, to) {
-  return `${format(convert(value, from, to), significant, to)}${NBSP}${to}`;
+function converted(value, places, from, to) {
+  const resolution = convert(10 ** -places, from, to);
+  return `${format(convert(value, from, to), resolution, to)}${NBSP}${to}`;
 }
 
 function parse(text) {
@@ -128,15 +133,15 @@ export function figure(written, unitName) {
 
   const text = String(written).trim();
   const value = parse(text);
-  const significant = significantFigures(text);
+  const places = decimalPlaces(text);
   const metricUnit = METRIC[unitName];
 
   return {
     value,
     unit: unitName,
     original: `${text}${NBSP}${unitName}`,
-    us: converted(value, significant, unitName, usUnit),
-    metric: metricUnit ? converted(value, significant, unitName, metricUnit) : null,
+    us: converted(value, places, unitName, usUnit),
+    metric: metricUnit ? converted(value, places, unitName, metricUnit) : null,
   };
 }
 

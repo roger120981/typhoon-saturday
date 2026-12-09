@@ -32,6 +32,15 @@ defmodule TyphoonSaturday.UnitsTest do
     end
   end
 
+  describe "decimal_places/1" do
+    test "counts the decimal places as written" do
+      assert Units.decimal_places("190") == 0
+      assert Units.decimal_places("0.50") == 2
+      assert Units.decimal_places("12.46") == 2
+      assert Units.decimal_places("1,250.5") == 1
+    end
+  end
+
   describe "display/2" do
     for %{"value" => value, "unit" => unit, "system" => system} = expected <- @cases["displays"] do
       test "#{value} #{unit} in #{system} units" do

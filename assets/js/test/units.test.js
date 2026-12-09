@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { convert, display, figure, significantFigures } from "../units.js";
+import { convert, decimalPlaces, display, figure } from "../units.js";
 
 // The cases TyphoonSaturday.UnitsTest runs too: the page's copy is rendered
 // by the server and the chart's labels by the browser, and they must agree.
@@ -39,11 +39,11 @@ test("a figure read from data takes a number as well as text", () => {
   assert.equal(figure(1250, "km").value, 1250);
 });
 
-test("counts significant figures as written", () => {
-  assert.equal(significantFigures("190"), 2);
-  assert.equal(significantFigures("0.50"), 2);
-  assert.equal(significantFigures("12.46"), 4);
-  assert.equal(significantFigures("1,250"), 3);
+test("counts decimal places as written", () => {
+  assert.equal(decimalPlaces("190"), 0);
+  assert.equal(decimalPlaces("0.50"), 2);
+  assert.equal(decimalPlaces("12.46"), 2);
+  assert.equal(decimalPlaces("1,250.5"), 1);
 });
 
 test("refuses unknown units and conversions across dimensions", () => {
