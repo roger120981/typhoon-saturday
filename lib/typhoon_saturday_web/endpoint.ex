@@ -11,6 +11,9 @@ defmodule TyphoonSaturdayWeb.Endpoint do
     same_site: "Lax"
   ]
 
+  # Health checks are answered before anything else, see the plug's docs.
+  plug TyphoonSaturdayWeb.Plugs.Health
+
   socket "/live", Phoenix.LiveView.Socket,
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
