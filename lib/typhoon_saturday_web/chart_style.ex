@@ -1,58 +1,67 @@
 defmodule TyphoonSaturdayWeb.ChartStyle do
   @moduledoc """
-  The basemap as a night map: a MapLibre style over OpenFreeMap's
-  OpenMapTiles vector tiles (no key needed).
+  The basemap as a printed weather chart: a MapLibre style over
+  OpenFreeMap's OpenMapTiles vector tiles (no key needed).
 
-  Dark warm land and a darker sea, so the storm's track and rings, drawn
-  over it in light (`assets/js/chart`), lead. The coast is a faint line,
-  lakes and rivers a cooler one, frontiers and prefectures dotted, roads
-  only close in and dimmer still. Labels are few, in Latin script, in IBM
-  Plex Mono capitals from `/fonts`: the style's `font-faces` hands MapLibre
-  the font file itself, so no glyph server is needed. Every label reads at
-  4.5:1 or better on land and on sea.
+  Paper land, water a shade cooler, the coast inked in deep blue with a fine
+  inner fringe, rivers and frontiers in the same ink, roads only in pencil
+  and only close in. Labels are few and in Latin script, lettered in Routed
+  Gothic from `/fonts`: the style's `font-faces` hands MapLibre the font
+  file itself, so no glyph server is needed. The graticule source starts
+  empty; the browser rules it at a step that suits the scale
+  (`assets/js/chart/graticule.js`).
 
   The tiles' TileJSON carries OpenFreeMap's attribution ("OpenFreeMap
-  © OpenMapTiles Data from OpenStreetMap"). The page letters it at the
-  map's foot, where no note covers it, rather than in a control on the map.
+  © OpenMapTiles Data from OpenStreetMap"). The page letters it in the
+  chart's bottom margin, under the frame, where no note covers it, rather
+  than in a control on the map.
   """
 
   alias TyphoonSaturdayWeb.Endpoint
 
-  @land "#161513"
-  @water "#090a0c"
-  @coast "#5a564f"
-  # Lakes, rivers and their shores: a cooler line than the coast.
-  @fresh "#2e3b47"
-  @road "#34332f"
-  @border "#46433d"
-  # Lettering: 4.9:1 on land; the sea's names 6.3:1 on water.
-  @label "#8a8378"
-  @sea_label "#7f93a8"
+  @paper "#e8edee"
+  @water "#dde5e8"
+  @ink "#1c3554"
+  @pencil "#71808a"
+  # Pencil darkened for lettering, so labels keep 4.5:1 on paper and water.
+  @pencil_text "#56636f"
 
-  @font "IBM Plex Mono"
+  @font "Routed Gothic"
+  @font_italic "Routed Gothic Italic"
 
   @latin_name ["coalesce", ["get", "name_en"], ["get", "name:latin"]]
   @has_latin_name ["any", ["has", "name_en"], ["has", "name:latin"]]
+
+  @doc "The palette the chart is drawn in, for the page's own drawings."
+  def palette,
+    do: %{paper: @paper, water: @water, ink: @ink, pencil: @pencil, pencil_text: @pencil_text}
 
   @doc "The style, as MapLibre takes it."
   @spec style() :: map()
   def style do
     %{
       "version" => 8,
-      "name" => "Night map",
+      "name" => "Weather chart",
       "sources" => %{
-        "openmaptiles" => %{"type" => "vector", "url" => "https://tiles.openfreemap.org/planet"}
+        "openmaptiles" => %{"type" => "vector", "url" => "https://tiles.openfreemap.org/planet"},
+        "graticule" => %{
+          "type" => "geojson",
+          "data" => %{"type" => "FeatureCollection", "features" => []}
+        }
       },
-      # At the stylesheet's URL (digested in a release), so the face is
+      # At the stylesheet's URLs (digested in a release), so each face is
       # fetched once.
-      "font-faces" => %{@font => Endpoint.static_path("/fonts/ibm-plex-mono.woff2")},
-      "layers" => base() ++ roads() ++ lines() ++ labels()
+      "font-faces" => %{
+        @font => Endpoint.static_path("/fonts/routed-gothic.woff2"),
+        @font_italic => Endpoint.static_path("/fonts/routed-gothic-italic.woff2")
+      },
+      "layers" => base() ++ roads() ++ lines() ++ graticule() ++ labels()
     }
   end
 
   defp base do
     [
-      %{"id" => "land", "type" => "background", "paint" => %{"background-color" => @land}},
+      %{"id" => "paper", "type" => "background", "paint" => %{"background-color" => @paper}},
       %{
         "id" => "water",
         "type" => "fill",
@@ -61,8 +70,24 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "filter" => ["!=", ["get", "brunnel"], "tunnel"],
         "paint" => %{"fill-color" => @water, "fill-antialias" => false}
       },
-      # Lakes and ponds outlined in the rivers' cooler line, so that close
-      # in they do not outweigh what is drawn over the map.
+      # A fine second line just inside the water, as a chart's coastal fringe.
+      %{
+        "id" => "coast-fringe",
+        "type" => "line",
+        "source" => "openmaptiles",
+        "source-layer" => "water",
+        "minzoom" => 3,
+        "filter" => ["==", ["get", "class"], "ocean"],
+        "layout" => %{"line-join" => "round"},
+        "paint" => %{
+          "line-color" => @ink,
+          "line-opacity" => 0.35,
+          "line-width" => 0.5,
+          "line-offset" => ["interpolate", ["linear"], ["zoom"], 3, 2.5, 10, 4]
+        }
+      },
+      # Lakes, ponds and rivers in pencil, so that close in they do not
+      # outweigh what is drawn on the chart.
       %{
         "id" => "shores",
         "type" => "line",
@@ -75,7 +100,7 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
           ["!=", ["get", "brunnel"], "tunnel"]
         ],
         "layout" => %{"line-join" => "round"},
-        "paint" => %{"line-color" => @fresh, "line-width" => 0.6}
+        "paint" => %{"line-color" => @pencil, "line-width" => 0.6}
       },
       %{
         "id" => "coastline",
@@ -89,17 +114,17 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         ],
         "layout" => %{"line-join" => "round"},
         "paint" => %{
-          "line-color" => @coast,
-          "line-width" => ["interpolate", ["linear"], ["zoom"], 2, 0.5, 8, 0.8, 14, 1.2]
+          "line-color" => @ink,
+          "line-width" => ["interpolate", ["linear"], ["zoom"], 2, 0.6, 8, 1, 14, 1.4]
         }
       }
     ]
   end
 
-  # Roads only where they help find the circuit, and dimmer as the map
-  # closes in, so that the circuit and the rivers lead.
+  # Pencil roads, only where they help find the circuit, and lighter as the
+  # chart closes in, so that the circuit and the rivers lead.
   defp roads do
-    opacity = ["interpolate", ["linear"], ["zoom"], 9, 0.8, 11, 0.55, 14, 0.35]
+    opacity = ["interpolate", ["linear"], ["zoom"], 9, 0.8, 11, 0.5, 14, 0.32]
 
     road = fn id, classes, minzoom, width ->
       %{
@@ -114,7 +139,7 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
           ["!=", ["get", "brunnel"], "tunnel"]
         ],
         "layout" => %{"line-join" => "round", "line-cap" => "round"},
-        "paint" => %{"line-color" => @road, "line-width" => width, "line-opacity" => opacity}
+        "paint" => %{"line-color" => @pencil, "line-width" => width, "line-opacity" => opacity}
       }
     end
 
@@ -136,8 +161,9 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "minzoom" => 6,
         "filter" => ["==", ["get", "class"], "river"],
         "paint" => %{
-          "line-color" => @fresh,
-          "line-width" => ["interpolate", ["linear"], ["zoom"], 6, 0.5, 10, 1.1, 13, 2]
+          "line-color" => @ink,
+          "line-opacity" => 0.7,
+          "line-width" => ["interpolate", ["linear"], ["zoom"], 6, 0.4, 10, 1, 13, 1.75]
         }
       },
       %{
@@ -147,7 +173,7 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "source-layer" => "boundary",
         "minzoom" => 6.5,
         "filter" => ["all", ["==", ["get", "admin_level"], 4], ["!=", ["get", "maritime"], 1]],
-        "paint" => %{"line-color" => @road, "line-width" => 0.6, "line-dasharray" => [1, 3]}
+        "paint" => %{"line-color" => @pencil, "line-width" => 0.5, "line-dasharray" => [1, 3]}
       },
       %{
         "id" => "frontiers",
@@ -155,7 +181,27 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "source" => "openmaptiles",
         "source-layer" => "boundary",
         "filter" => ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
-        "paint" => %{"line-color" => @border, "line-width" => 0.7, "line-dasharray" => [2, 2]}
+        "paint" => %{
+          "line-color" => @ink,
+          "line-opacity" => 0.7,
+          "line-width" => 0.6,
+          "line-dasharray" => [6, 2, 1, 2]
+        }
+      }
+    ]
+  end
+
+  defp graticule do
+    [
+      %{
+        "id" => "graticule",
+        "type" => "line",
+        "source" => "graticule",
+        "paint" => %{
+          "line-color" => @ink,
+          "line-opacity" => ["case", ["get", "major"], 0.42, 0.22],
+          "line-width" => ["case", ["get", "major"], 0.7, 0.5]
+        }
       }
     ]
   end
@@ -173,13 +219,12 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "layout" => %{
           "text-field" => @latin_name,
           "text-font" => [@font],
-          "text-transform" => "uppercase",
-          "text-size" => ["interpolate", ["linear"], ["zoom"], 4, 10, 10, 11.5],
-          "text-letter-spacing" => 0.1,
-          "text-max-width" => 9,
+          "text-size" => ["interpolate", ["linear"], ["zoom"], 4, 11, 10, 14],
+          "text-letter-spacing" => 0.04,
+          "text-max-width" => 8,
           "text-padding" => 8
         },
-        "paint" => %{"text-color" => @label, "text-halo-color" => @land, "text-halo-width" => 1.5}
+        "paint" => %{"text-color" => @ink, "text-halo-color" => @paper, "text-halo-width" => 2}
       }
     end
 
@@ -197,14 +242,13 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         ],
         "layout" => %{
           "text-field" => @latin_name,
-          "text-font" => [@font],
-          "text-transform" => "uppercase",
-          "text-size" => ["interpolate", ["linear"], ["zoom"], 2, 10, 6, 11],
-          "text-letter-spacing" => 0.28,
-          "text-max-width" => 8
+          "text-font" => [@font_italic],
+          "text-size" => ["interpolate", ["linear"], ["zoom"], 2, 11, 6, 13],
+          "text-letter-spacing" => 0.18,
+          "text-max-width" => 7
         },
         "paint" => %{
-          "text-color" => @sea_label,
+          "text-color" => @pencil_text,
           "text-halo-color" => @water,
           "text-halo-width" => 1.5
         }
@@ -217,16 +261,19 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "maxzoom" => 7,
         "filter" => ["all", ["==", ["get", "class"], "country"], @has_latin_name],
         "layout" => %{
-          "text-field" => @latin_name,
+          "text-field" => ["upcase", @latin_name],
           "text-font" => [@font],
-          "text-transform" => "uppercase",
-          "text-size" => ["interpolate", ["linear"], ["zoom"], 2, 10, 6, 12],
-          "text-letter-spacing" => 0.32,
+          "text-size" => ["interpolate", ["linear"], ["zoom"], 2, 10, 6, 13],
+          "text-letter-spacing" => 0.3,
           "text-max-width" => 8
         },
-        "paint" => %{"text-color" => @label, "text-halo-color" => @land, "text-halo-width" => 1.5}
+        "paint" => %{
+          "text-color" => @pencil_text,
+          "text-halo-color" => @paper,
+          "text-halo-width" => 2
+        }
       },
-      # Capitals first, then the larger cities as the map closes in.
+      # Capitals first, then the larger cities as the chart closes in.
       city.("capitals", 4, 5.5, ["==", ["get", "capital"], 2]),
       city.("cities-major", 5.5, 7, ["<=", ["coalesce", ["get", "rank"], 99], 4]),
       city.("cities", 7, 24, ["<=", ["coalesce", ["get", "rank"], 99], 8]),
@@ -244,12 +291,15 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
         "layout" => %{
           "text-field" => @latin_name,
           "text-font" => [@font],
-          "text-transform" => "uppercase",
-          "text-size" => 10,
-          "text-letter-spacing" => 0.08,
+          "text-size" => 12,
+          "text-letter-spacing" => 0.04,
           "text-padding" => 12
         },
-        "paint" => %{"text-color" => @label, "text-halo-color" => @land, "text-halo-width" => 1.5}
+        "paint" => %{
+          "text-color" => @pencil_text,
+          "text-halo-color" => @paper,
+          "text-halo-width" => 2
+        }
       }
     ]
   end

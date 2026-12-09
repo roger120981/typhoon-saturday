@@ -1,7 +1,7 @@
 defmodule TyphoonSaturdayWeb.StoryPage do
   @moduledoc """
-  The story over one night map: a cover that opens it, seven chapters whose
-  text scrolls over the map (the "chart"), an end card and the notices.
+  The story as one printed weather chart: a cover and seven chapters whose
+  text scrolls over a single sticky chart.
 
   The server renders all of the text, each figure in US customary units with
   its measured original beside it, the transcripts, notices and source
@@ -44,6 +44,13 @@ defmodule TyphoonSaturdayWeb.StoryPage do
   def template do
     ~HOLO"""
     <a class="skip-link" href="#story">Skip to the story</a>
+    <nav class="chapter-index" aria-label="Chapters">
+      <ol class="chapter-index__list">
+        {%for chapter <- @story.chapters}
+          <li><a class="chapter-index__link" href={"#" <> chapter.id}>{chapter.title}</a></li>
+        {/for}
+      </ol>
+    </nav>
     <div class="chart" aria-hidden="true" inert="inert">
       <div class="chart__window">
         <HoloMap.Map
@@ -63,7 +70,6 @@ defmodule TyphoonSaturdayWeb.StoryPage do
       </div>
     </div>
     <header class="chrome">
-      <a class="chrome__home" href="https://stories.cruzdigitals.com"><svg class="chrome__back" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M9.5 3.5 5 8l4.5 4.5" /></svg>Stories</a>
       <p class="chrome__title">Typhoon Hagibis <span class="chrome__dates">4–13 October 2019</span></p>
       <div class="chrome__controls">
         <fieldset class="units" data-units-switch="units">
@@ -82,16 +88,8 @@ defmodule TyphoonSaturdayWeb.StoryPage do
           <span class="narration__status" data-narration-status="status"></span>
         </div>
       </div>
-      <nav class="chapter-index" aria-label="Chapters">
-        <span class="chapter-index__fill" data-rail-fill="fill" aria-hidden="true"></span>
-        <ol class="chapter-index__list">
-          {%for chapter <- @story.chapters}
-            <li class="chapter-index__item"><a class="chapter-index__link" href={"#" <> chapter.id}><span class="chapter-index__label">{chapter.title}</span></a></li>
-          {/for}
-        </ol>
-      </nav>
     </header>
-    <div class="chart-margin" aria-hidden="true"><p class="chart-credit">© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</p></div>
+    <div class="chart-margin" data-chart-margin="margin" aria-hidden="true"><p class="chart-credit">© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</p></div>
     <aside class="dayscale" aria-label="The race weekend at Suzuka, Thursday 10 to Sunday 13 October 2019">
       <ol class="dayscale__days">
         {%for day <- @story.days}
@@ -104,7 +102,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
       </ol>
       <svg class="dayscale__rule" viewBox="0 0 96 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path class="dayscale__base" d="M0 2H48M72 2H96" />
-        <path class="dayscale__ticks" d="M0 2V12M24 2V12M48 2V12M72 2V12M96 2V12" />
+        <path class="dayscale__ticks" d="M0 2V12M24 2V12M48 2V12M72 2V12M96 2V12M6 2V6M12 2V7.5M18 2V6M30 2V6M36 2V7.5M42 2V6M78 2V6M84 2V7.5M90 2V6" />
       </svg>
       <span class="dayscale__cursor" data-dayscale-cursor="cursor" aria-hidden="true"></span>
       <p class="caption" data-narration-caption="caption" aria-hidden="true"></p>
@@ -113,12 +111,10 @@ defmodule TyphoonSaturdayWeb.StoryPage do
       <section class="cover" data-section="cover" data-camera={@story.cover.camera} aria-labelledby="story-title">
         <div class="cover__first">
           <div class="cover__title">
-            <p class="cover__facts"><span>Typhoon Hagibis</span><span>Suzuka, Japan</span><span>October 2019</span></p>
             <h1 id="story-title" class="cover__heading">{@story.cover.title}</h1>
             <p class="cover__dek">{@story.cover.dek}</p>
           </div>
           <p class="cover__strip" aria-hidden="true"><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><path class="key-track" d="M1 10 12 6l11-4" /><circle class="key-fix" cx="12" cy="6" r="1.75" /></svg>Track</span><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><path class="key-ring" d="M4 6a8 4.5 0 1 0 16 0a8 4.5 0 1 0-16 0" /></svg>Wind rings</span><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><rect class="key-jma" x="8.5" y="2.5" width="7" height="7" /></svg>JMA</span><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><path class="key-cross" d="M12 1.5v9M7.5 6h9" /></svg>Suzuka</span></p>
-          <p class="cover__cue" aria-hidden="true">Scroll to read</p>
         </div>
         <div class="legend">
           <h2 class="legend__title">Legend</h2>
@@ -155,9 +151,8 @@ defmodule TyphoonSaturdayWeb.StoryPage do
         </div>
       </section>
       {%for chapter <- @story.chapters}
-        <section id={chapter.id} class="chapter" style={chapter.style} data-section={chapter.id} data-chapter-id={chapter.id} data-camera={chapter.camera} aria-labelledby={chapter.heading_id} aria-current={if chapter.id == @active_chapter_id do "step" end}>
+        <section id={chapter.id} class="chapter" data-section={chapter.id} data-chapter-id={chapter.id} data-camera={chapter.camera} aria-labelledby={chapter.heading_id} aria-current={if chapter.id == @active_chapter_id do "step" end}>
           <div class="note note--lead">
-            <p class="chapter__kicker">{chapter.kicker}</p>
             <h2 id={chapter.heading_id} class="chapter__title">{chapter.title}</h2>
             {%if chapter.narration}
               <button class="listen" type="button" data-listen={chapter.id}><svg class="icon icon--play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5 13 8l-8.5 5.5z" /></svg><svg class="icon icon--pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 3v10M11.5 3v10" /></svg><span class="listen__label">Listen</span><span class="listen__length">{chapter.narration.length}</span></button>
@@ -245,15 +240,6 @@ defmodule TyphoonSaturdayWeb.StoryPage do
         </section>
       {/for}
     </main>
-    <section class="end-card" aria-labelledby="end-title">
-      <p class="end-card__facts"><span>Typhoon Hagibis</span><span>Suzuka, Japan</span><span>October 2019</span></p>
-      <h2 id="end-title" class="end-card__title">{@story.cover.title}</h2>
-      <p class="end-card__actions">
-        <a class="end-card__action end-card__action--primary" href="#story-title"><span aria-hidden="true">↑</span> Back to the start</a>
-        <a class="end-card__action" href="#colophon-title">Notices and sources <span aria-hidden="true">↓</span></a>
-      </p>
-      <p class="end-card__more"><span class="end-card__label">More interactive stories</span> <a class="end-card__stories" href="https://stories.cruzdigitals.com">Stories</a></p>
-    </section>
     <footer class="colophon" aria-labelledby="colophon-title">
       <h2 id="colophon-title" class="colophon__title">Notices and sources</h2>
       <div class="colophon__grid">
@@ -286,7 +272,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
           <h3 id="colophon-chart" class="colophon__heading">The chart</h3>
           <p>Basemap: <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a>, © <a href="https://www.openmaptiles.org/" rel="noopener">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors.</p>
           <p>Figures are given as measured, in metric units, with US customary equivalents rounded to the precision of the measurement. Times are Japan Standard Time.</p>
-          <p>Type: Fraunces by the Fraunces Project Authors, Instrument Sans by the Instrument Sans Project Authors and IBM Plex Mono by IBM, all under the <a href="/fonts/FONTLOG.txt">SIL Open Font License 1.1</a>.</p>
+          <p>Lettering: Routed Gothic by Darren Embry and Literata by TypeTogether, both under the <a href="/fonts/FONTLOG.txt">SIL Open Font License 1.1</a>.</p>
         </section>
       </div>
     </footer>

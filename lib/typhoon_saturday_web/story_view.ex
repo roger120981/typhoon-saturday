@@ -6,8 +6,7 @@ defmodule TyphoonSaturdayWeb.StoryView do
   everything the template shows is worked out here, once: each paragraph
   and notice split into text and measured figures (`TyphoonSaturday.Units.Copy`),
   each figure with its US customary equivalent; each chapter's camera as JSON
-  for the browser; each chapter's accent, as the stylesheet takes it, and
-  its number; each narration's length and cues as text.
+  for the browser; each narration's length and cues as text.
 
   The cover's camera and the race weekend's day scale are the chart's own,
   not the story's content: the cover frames the storm on Thursday 10 October
@@ -53,14 +52,7 @@ defmodule TyphoonSaturdayWeb.StoryView do
         notice: story.notices |> List.first() |> segments(),
         camera: Jason.encode!(@cover_camera)
       },
-      chapters:
-        story.chapters
-        |> Enum.with_index(1)
-        |> Enum.map(fn {chapter, n} ->
-          chapter
-          |> chapter(fetch)
-          |> Map.put(:kicker, "Chapter #{n} of #{length(story.chapters)}")
-        end),
+      chapters: Enum.map(story.chapters, &chapter(&1, fetch)),
       rings_note: Records.rings_note(fetch),
       notices: Enum.map(story.notices, &segments/1),
       credits: story.credits,
@@ -75,9 +67,6 @@ defmodule TyphoonSaturdayWeb.StoryView do
       id: chapter.id,
       heading_id: chapter.id <> "-title",
       title: chapter.title,
-      # The content checks the accent is a `#rrggbb` colour; the stylesheet
-      # brings it into the page's palette (`assets/css/app.css`).
-      style: "--accent: " <> chapter.accent,
       camera: Jason.encode!(chapter.camera),
       lead: [lead],
       blocks: Records.blocks(chapter.id, rest, fetch),

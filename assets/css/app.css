@@ -1,142 +1,96 @@
 /*
- * The night map. A near-black ground with a warm cast, bone text, hairline
- * rules, and one cool signal for the story (#8fb0d8): the storm's track,
- * its rings and the records' lines are drawn in it, in light, over a dark
- * map. Each chapter's accent, set in the CMS, is brought to the signal's
- * lightness and kept quiet (below), so it tints the chapter without
- * leaving the palette. A coral is kept for warnings only: the landfall,
- * the breach, the planned high-water level.
- *
- * Fraunces for titles, Instrument Sans for reading and controls, IBM Plex
- * Mono for labels, figures and times.
- *
- * Contrast on --ground (WCAG): --bone 15.9:1, --bone-2 9.0:1, --bone-3 5.3:1
- * (the lowest step used for text), --signal 8.8:1, --warning 8.6:1. --bone-4
- * (3.5:1) and the rules are for marks and lines, never for text.
+ * The weather chart. One printed sheet: cool chart paper, one deep blue ink
+ * for coast, graticule, track, text and charts, front red only for warnings,
+ * landfall, the breach and deaths, pencil grey for secondary marks. No fills
+ * but paper and hatching; no gradients, glows, glass, shadows or cards.
+ * Lettering is Routed Gothic, running text Literata.
  */
 
 @font-face {
-  font-family: "Fraunces";
-  src: url("/fonts/fraunces.woff2") format("woff2-variations");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Instrument Sans";
-  src: url("/fonts/instrument-sans.woff2") format("woff2-variations");
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url("/fonts/ibm-plex-mono.woff2") format("woff2");
+  font-family: "Routed Gothic";
+  src: url("/fonts/routed-gothic.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
-/* Metric-matched fallbacks, so the swap to the real faces barely moves the text. */
 @font-face {
-  font-family: "Fraunces Fallback";
-  src: local("Georgia"), local("Times New Roman");
-  size-adjust: 103%;
-  ascent-override: 92%;
-  descent-override: 24%;
+  font-family: "Routed Gothic";
+  src: url("/fonts/routed-gothic-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
 }
 
 @font-face {
-  font-family: "Instrument Sans Fallback";
-  src: local("Arial"), local("Helvetica");
-  size-adjust: 96%;
-  ascent-override: 96%;
-  descent-override: 25%;
+  font-family: "Literata";
+  src: url("/fonts/literata.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --ground: #0b0a09;
-  --ground-raised: #141210;
-  --bone: #ece6da;
-  --bone-2: #b5aea1;
-  --bone-3: #8a8378;
-  --bone-4: #6b665e;
-  --rule: #2a2724;
-  --rule-strong: #3a3631;
-  --signal: #8fb0d8;
-  --signal-wash: color-mix(in oklab, var(--signal) 16%, transparent);
-  --warning: #f0937d;
-  --focus: var(--signal);
-  /* The map's own land and sea (TyphoonSaturdayWeb.ChartStyle), for the
-     halos and knockouts of what is lettered over it. */
-  --map-land: #161513;
-  --map-water: #090a0c;
-  /* The panels that hold text and records over the map, a shade short of
+  /* The sheet */
+  --paper: #e8edee;
+  --water: #dde5e8;
+  --ink: #1c3554;
+  --red: #b3261e;
+  --pencil: #71808a; /* linework only: 3.4:1 on paper */
+  --pencil-text: #56636f; /* secondary lettering: 5.2:1 on paper */
+  --ink-wash: rgb(28 53 84 / 0.1);
+  /* The paper of the notes that scroll over the chart, a shade short of
      opaque: Chrome culls a WebGL canvas under an opaque layer and, once a
-     panel has scrolled on, can leave the map unpainted where it was. */
-  --panel: rgb(11 10 9 / 0.9);
-  --shadow-text: 0 0 18px rgb(0 0 0 / 0.85), 0 1px 3px rgb(0 0 0 / 0.9);
+     note has scrolled on, can leave the chart unpainted where it was. */
+  --sheet: rgb(232 237 238 / 0.996);
 
-  --font-display: "Fraunces", "Fraunces Fallback", Georgia, serif;
-  --font-text: "Instrument Sans", "Instrument Sans Fallback", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Lettering */
+  --lettering: "Routed Gothic", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Literata", Georgia, "Times New Roman", serif;
 
-  --type-title-1: clamp(2.75rem, 6.4vw, 6.75rem);
-  --type-title-2: clamp(2rem, 3.2vw, 3.25rem);
-  --type-title-3: clamp(1.375rem, 2vw, 1.875rem);
-  --type-lede: clamp(1.125rem, 1.4vw, 1.3125rem);
-  --type-body: 1.0625rem;
-  --type-small: 0.875rem;
-  --type-label: 0.75rem;
+  /* Type scale: a 1.25 ratio around 17px running text */
+  --size-label: 0.75rem;
+  --size-small: 0.875rem;
+  --size-text: 1.0625rem;
+  --size-dek: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+  --size-heading: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+  --size-title: clamp(2.375rem, 1.4rem + 3.6vw, 4.625rem);
 
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 1rem;
-  --space-4: 1.5rem;
-  --space-5: 2rem;
-  --space-6: 3rem;
-  --space-7: 4.5rem;
-  --gutter: clamp(1.25rem, 4.2vw, 4.5rem);
-  --hairline: 1px;
-
-  /* The bar above the map, and the race weekend's scale below it. */
-  --bar: 3.5rem;
-  --foot: 3.75rem;
+  /* The chart's margins around its neatline: the running head and controls
+     above, with the longitudes below them; the day scale below. */
+  --chrome: 3rem;
+  --margin-top: calc(var(--chrome) + 1.25rem);
+  --margin-bottom: 4.25rem;
+  --margin-side: 1.75rem;
 
   /* The text column and the scroll between notes */
-  --column: min(31rem, calc(100vw - 2 * var(--gutter)));
-  --column-left: var(--gutter);
+  --column: min(34rem, calc(100vw - 2 * var(--margin-side) - 1.5rem));
+  --column-left: calc(var(--margin-side) + 0.75rem);
   --beat: 78svh;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-quint: cubic-bezier(0.64, 0, 0.78, 0);
-  --dur-fast: 150ms;
-  --dur-base: 320ms;
-  --dur-slow: 700ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  background: var(--ground);
-  color: var(--bone);
-  font-family: var(--font-text);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
   font-size: 100%;
-  line-height: 1.55;
-  font-kerning: normal;
+  line-height: 1.6;
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  scrollbar-color: var(--rule-strong) var(--ground);
+  scrollbar-color: var(--pencil) var(--paper);
   scrollbar-width: thin;
-  caret-color: var(--signal);
+  caret-color: var(--ink);
 }
 
 @media (min-width: 64rem) {
   :root {
-    --column: min(31rem, 36vw);
+    --margin-side: 2.25rem;
+    --column-left: calc(var(--margin-side) + 2.25rem);
+    --column: min(34rem, 38vw);
   }
 }
 
@@ -148,43 +102,28 @@
 
 body {
   margin: 0;
-  background: var(--ground);
-  font-size: var(--type-body);
-}
-
-/* Author display rules must not undo the hidden attribute. */
-[hidden] {
-  display: none !important;
+  background: var(--paper);
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--signal) 70%, var(--ground));
-  color: var(--ground);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 a {
   color: inherit;
   text-decoration-line: underline;
-  text-decoration-thickness: var(--hairline);
-  text-decoration-color: var(--bone-4);
-  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 a:hover {
-  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
 }
 
-button {
-  font: inherit;
-  color: inherit;
-}
-
-/* Focus: a ring in the signal colour, with a dark gap so it reads on any ground. */
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--ground);
-  border-radius: 1px;
 }
 
 .visually-hidden {
@@ -201,49 +140,56 @@ button {
 
 .skip-link {
   position: fixed;
-  top: var(--space-3);
-  left: var(--space-3);
-  z-index: 40;
-  padding: var(--space-2) var(--space-3);
-  background: var(--bone);
-  color: var(--ground);
-  font: 600 var(--type-small) / 1 var(--font-text);
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--size-small) / 1 var(--lettering);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
   transform: translateY(-200%);
 }
 
 .skip-link:focus-visible {
   transform: none;
+  outline-color: var(--ink);
 }
 
-/* Film grain over the page: it takes no pointer and never moves, so the
-   compositor draws it once. */
-body::after {
-  content: "";
+/* The chapters as links, for the keyboard: out of sight until one of them
+   has focus, then a ruled list in the top-left margin. */
+.chapter-index {
   position: fixed;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  opacity: 0.06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  top: calc(var(--chrome) + 0.25rem);
+  left: var(--margin-side);
+  z-index: 10;
+  width: min(24rem, calc(100vw - 2 * var(--margin-side)));
+  padding: 0.625rem 0.875rem 0.75rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font: var(--size-small) / 1.35 var(--lettering);
+  letter-spacing: 0.04em;
+  transform: translateY(-200vh);
 }
 
-/* Labels: the mono voice for facts, figures and times. */
-.cover__facts,
-.end-card__facts,
-.chapter__kicker,
-.legend__title,
-.colophon__heading,
-.transcript__summary,
-.end-card__label {
-  font-family: var(--font-mono);
-  font-size: var(--type-label);
-  font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bone-3);
+.chapter-index:focus-within {
+  transform: none;
+}
+
+.chapter-index__list {
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+}
+
+.chapter-index__list li + li {
+  margin-top: 0.25rem;
+}
+
+.chapter-index__link {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
 }
 
 /* Controls that need JavaScript appear once boot.js has run. */
@@ -251,26 +197,35 @@ html:not(.js) .units,
 html:not(.js) .narration,
 html:not(.js) .listen,
 html:not(.js) .dayscale__cursor,
-html:not(.js) .caption,
-html:not(.js) .chapter-index__fill {
+html:not(.js) .caption {
   display: none;
 }
 
 /* ---------------------------------------------------------------------- */
-/* The map: fixed under everything, between the bar and the day scale     */
+/* The sheet: a fixed chart under everything, framed by its neatline       */
 /* ---------------------------------------------------------------------- */
 
 .chart {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: var(--ground);
+  background: var(--paper);
 }
 
 .chart__window {
   position: absolute;
-  inset: var(--bar) 0 var(--foot);
-  background: var(--map-water);
+  inset: var(--margin-top) var(--margin-side) var(--margin-bottom);
+  background: var(--water);
+}
+
+/* The neatline. */
+.chart__window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--ink);
+  pointer-events: none;
 }
 
 .chart__map,
@@ -283,47 +238,18 @@ html:not(.js) .chapter-index__fill {
 .chart__notes {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
 }
 
 .chart__sheet {
-  z-index: 1;
   width: 100%;
   height: 100%;
 }
 
-/* Over the map and what is drawn on it: the night at its edges, and on a
-   wide screen a shade from the left, where the text reads. */
-.chart__window::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom, var(--ground) 0, rgb(11 10 9 / 0) 2.5rem, rgb(11 10 9 / 0) calc(100% - 3rem), var(--ground) 100%),
-    radial-gradient(140% 110% at 62% 45%, rgb(11 10 9 / 0) 55%, rgb(11 10 9 / 0.55) 100%);
-}
-
-.chart__notes {
-  z-index: 3;
-}
-
-@media (min-width: 64rem) {
-  .chart__window::before {
-    background:
-      linear-gradient(to bottom, var(--ground) 0, rgb(11 10 9 / 0) 2.5rem, rgb(11 10 9 / 0) calc(100% - 3rem), var(--ground) 100%),
-      linear-gradient(
-        to right,
-        rgb(11 10 9 / 0.86) 0,
-        rgb(11 10 9 / 0.64) calc(var(--column-left) + var(--column)),
-        rgb(11 10 9 / 0) calc(var(--column-left) + var(--column) + 14rem)
-      ),
-      radial-gradient(140% 110% at 62% 45%, rgb(11 10 9 / 0) 55%, rgb(11 10 9 / 0.55) 100%);
-  }
-}
-
+/* The degree labels, above the running head's paper so that they show in
+   the margin while the text scrolls under it. */
 .chart-margin {
   position: fixed;
   inset: 0;
@@ -331,258 +257,284 @@ html:not(.js) .chapter-index__fill {
   pointer-events: none;
 }
 
-/* The basemap's credit, at the map's lower right corner, clear of the notes. */
+/* The top margin is paper, so the notes pass under it. */
+.chart-margin::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--margin-top);
+  background: var(--paper);
+}
+
+/* The basemap's credit, lettered in the bottom margin under the frame's
+   left end, clear of the notes and of the day scale. */
 .chart-credit {
   position: absolute;
-  right: var(--space-2);
-  bottom: calc(var(--foot) + 0.375rem);
+  left: var(--margin-side);
+  bottom: calc(var(--margin-bottom) - 1.125rem);
   margin: 0;
-  font: 0.625rem / 1.3 var(--font-text);
-  color: var(--bone-3);
-  text-shadow: 0 0 4px #000, 0 0 2px #000;
+  font: 0.6875rem / 1.2 var(--lettering);
+  letter-spacing: 0.03em;
+  color: var(--pencil-text);
   white-space: nowrap;
 }
 
+/* Degree labels in the margin, each with a tick across the neatline. */
+.degree {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: 0.6875rem / 1 var(--lettering);
+  letter-spacing: 0.04em;
+  color: var(--pencil-text);
+  white-space: nowrap;
+}
+
+.degree::before {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+}
+
+.degree--top {
+  padding-bottom: 0.4375rem;
+}
+
+.degree--top::before {
+  left: 50%;
+  bottom: -0.25rem;
+  width: 1px;
+  height: 0.5rem;
+}
+
+.degree--right {
+  padding-left: 0.4375rem;
+  writing-mode: vertical-rl;
+}
+
+.degree--right::before {
+  top: 50%;
+  left: -0.25rem;
+  width: 0.5rem;
+  height: 1px;
+}
+
+.degree[hidden] {
+  display: none;
+}
+
 /* ---------------------------------------------------------------------- */
-/* Drawings over the map (assets/js/chart)                                 */
+/* Drawings on the sheet (assets/js/chart)                                 */
 /* ---------------------------------------------------------------------- */
 
-/* Mono lettering, 10px: about 6.4px a letter, as the chart's labelling
-   reckons (storm.js). */
 .chart__sheet text {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--lettering);
+  font-size: 11.5px;
   letter-spacing: 0.04em;
-  fill: var(--bone-2);
+  fill: var(--ink);
   paint-order: stroke;
-  stroke: var(--map-land);
+  stroke: var(--paper);
   stroke-width: 3px;
   stroke-linejoin: round;
 }
 
 .chart__sheet .on-water {
-  stroke: var(--map-water);
-}
-
-/* The storm's track: the stretch still to come a faint line, the stretch
-   the chart has reached a line of light. */
-.plot {
-  fill: none;
-  stroke: var(--bone-4);
-  stroke-width: 1px;
-  opacity: 0.75;
+  stroke: var(--water);
 }
 
 .track {
   fill: none;
-  stroke: var(--signal);
-  stroke-width: 2px;
+  stroke: var(--ink);
+  stroke-width: 2.25px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 3px rgb(143 176 216 / 0.8));
 }
 
 .fix {
-  fill: var(--signal);
+  fill: var(--ink);
 }
 
 .fix--day {
-  fill: var(--ground);
-  stroke: var(--signal);
+  fill: var(--paper);
+  stroke: var(--ink);
   stroke-width: 1.5px;
+}
+
+.plot {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1px;
 }
 
 text.stamp {
-  fill: var(--bone-2);
+  font-size: 11px;
+  fill: var(--ink);
 }
 
 text.stamp--pencil {
-  fill: var(--bone-3);
+  fill: var(--pencil-text);
 }
 
-/* The wind rings: thin lines of the signal, the strongest wind's ring the
-   brightest and washed with it. */
 .ring {
   fill: none;
-  stroke: var(--signal);
+  stroke: var(--ink);
   stroke-width: 1px;
-  stroke-opacity: 0.55;
 }
 
 .ring--50 {
-  stroke-width: 1.25px;
-  stroke-opacity: 0.75;
+  stroke-width: 1.35px;
 }
 
 .ring--64 {
-  stroke-width: 1.5px;
-  stroke-opacity: 0.95;
-  fill: var(--signal);
-  fill-opacity: 0.1;
+  stroke-width: 1.75px;
+  fill: url(#hatch);
 }
 
 .ring--drawing {
   fill: none;
 }
 
-/* Ring labels are lettered on their rings, on a knockout of the map. */
+.hatch-line {
+  stroke: var(--ink);
+  stroke-width: 0.6px;
+  opacity: 0.55;
+}
+
+/* Ring labels are lettered on their rings, on a knockout of the sheet. */
 .chart__sheet text.ring-label {
-  fill: #b9cde6;
+  font-size: 11px;
   stroke: none;
 }
 
 .knockout {
-  fill: var(--map-land);
+  fill: var(--paper);
 }
 
 .knockout--water {
-  fill: var(--map-water);
+  fill: var(--water);
 }
 
-/* The storm at the head of the track: the cyclone's arms in light, round
-   a bright eye. */
 .cyclone {
   fill: none;
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 2px;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px rgb(143 176 216 / 0.9));
 }
 
 .cyclone__eye {
-  fill: var(--ground);
-  stroke: var(--bone);
+  fill: var(--paper);
+  stroke: var(--ink);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 5px rgb(143 176 216 / 0.95));
 }
 
-/* The JMA's milestones: their own series, open squares lettered apart,
-   never joined to the JTWC track. Landfall in the warning coral. */
+/* The JMA's milestones: their own series, open squares lettered in italic,
+   never joined to the JTWC track. Landfall in front red. */
 .jma {
-  fill: var(--ground);
-  stroke: var(--bone-3);
+  fill: var(--paper);
+  stroke: var(--pencil-text);
   stroke-width: 1.25px;
 }
 
 .jma-leader {
   fill: none;
-  stroke: var(--bone-4);
+  stroke: var(--pencil);
   stroke-width: 0.75px;
 }
 
 text.jma-label {
-  fill: var(--bone-3);
+  font-style: italic;
+  font-size: 11px;
+  fill: var(--pencil-text);
 }
 
 .jma-milestone--landfall .jma {
-  stroke: var(--warning);
-  stroke-width: 1.5px;
+  stroke: var(--red);
+  stroke-width: 1.75px;
 }
 
 .jma-milestone--landfall .jma-label {
-  fill: var(--warning);
+  fill: var(--red);
 }
 
 .cross {
   fill: none;
-  stroke: var(--bone);
-  stroke-width: 1.5px;
+  stroke: var(--ink);
+  stroke-width: 1.75px;
   stroke-linecap: square;
 }
 
 .leader {
   fill: none;
-  stroke: var(--bone-4);
+  stroke: var(--ink);
   stroke-width: 0.75px;
 }
 
-/* Place names in spaced mono capitals: about 7.4px a letter, as suzuka.js
-   reckons. */
 text.place {
-  font-size: 11px;
-  letter-spacing: 0.075em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  fill: var(--bone);
 }
 
 text.place--small {
-  font-size: 10px;
-  fill: var(--bone-2);
+  font-size: 10.5px;
 }
 
 .circuit {
   fill: none;
-  stroke: var(--signal);
-  stroke-width: 2.5px;
+  stroke: var(--ink);
+  stroke-width: 3px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 4px rgb(143 176 216 / 0.75));
 }
 
 .pitlane {
   fill: none;
-  stroke: var(--bone-3);
+  stroke: var(--ink);
   stroke-width: 1.25px;
   stroke-linecap: round;
-  stroke-dasharray: 3 3;
+  stroke-dasharray: 4 3;
 }
 
 .tick {
   fill: none;
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 2px;
 }
 
-/* The storm's readout: the chart's time and the current fix, set in the
-   map's upper right corner as a readout, not a box. */
+/* The storm's readout: the chart's data block, ruled all round, in the
+   corner inside the neatline. */
 .readout {
   position: absolute;
-  top: var(--space-4);
-  right: var(--gutter);
+  top: 0.75rem;
+  right: 0.75rem;
   display: grid;
-  justify-items: end;
-  gap: 0.125rem;
-  font: 0.75rem / 1.45 var(--font-mono);
-  letter-spacing: 0.02em;
+  padding: 0.4375rem 0.625rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font: var(--size-label) / 1.5 var(--lettering);
+  letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--bone-2);
-  text-align: right;
-  text-shadow: 0 0 8px #000, 0 0 2px #000;
+  color: var(--ink);
   white-space: nowrap;
-  isolation: isolate;
-}
-
-/* A shade of the night behind the readout, so the map's names under it
-   give way. */
-.readout::before {
-  content: "";
-  position: absolute;
-  inset: -1.5rem -1.75rem -1.5rem -3rem;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgb(11 10 9 / 0.92) 68%, rgb(11 10 9 / 0));
 }
 
 .readout__time {
-  margin-bottom: 0.125rem;
-  font-size: 1.0625rem;
-  letter-spacing: -0.005em;
-  color: var(--bone);
   text-transform: uppercase;
+  letter-spacing: 0.07em;
 }
 
 .readout__utc,
-.readout__agency,
-.readout__fix {
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bone-3);
+.readout__agency {
+  color: var(--pencil-text);
 }
 
 .readout__agency {
-  margin-top: 0.375rem;
-  padding-top: 0.375rem;
-  border-top: var(--hairline) solid var(--rule-strong);
+  margin-top: 0.125rem;
+  font-style: italic;
+}
+
+.readout__fix {
+  color: var(--pencil-text);
 }
 
 .readout[hidden] {
@@ -590,18 +542,18 @@ text.place--small {
 }
 
 /* The legend's note on the wind rings, set beside their labels in chapter
-   3 (assets/js/chart/storm.js). */
+   3 (assets/js/chart/storm.js): a small ruled box, as the legend is. */
 .ring-note {
   position: absolute;
   top: 0;
   left: 0;
   width: min(18.5rem, calc(100vw - 2.5rem));
   margin: 0;
-  padding: 0.625rem 0.875rem 0.75rem;
-  background: var(--panel);
-  border-left: var(--hairline) solid var(--signal);
-  font: 0.8125rem / 1.5 var(--font-text);
-  color: var(--bone-2);
+  padding: 0.4375rem 0.625rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font: 0.8125rem / 1.45 var(--text);
+  color: var(--ink);
 }
 
 .ring-note[hidden] {
@@ -611,207 +563,134 @@ text.place--small {
 /* The reconstructed lap (chapter 5): the car, the way it heads, and the
    notice that it is a reconstruction. */
 .lap-car {
-  fill: var(--bone);
-  stroke: var(--ground);
+  fill: var(--ink);
+  stroke: var(--paper);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 4px rgb(143 176 216 / 0.9));
 }
 
 .lap-heading {
   fill: none;
-  stroke: var(--bone);
+  stroke: var(--ink);
   stroke-width: 2px;
   stroke-linecap: round;
 }
 
 .chart__sheet text.lap-notice {
-  fill: var(--bone-2);
+  font-style: italic;
+  font-size: 11px;
+  fill: var(--pencil-text);
 }
 
-/* The places the storm struck (chapter 4): landfall and breach in coral. */
+/* The places the storm struck (chapter 4): landfall and breach in red. */
 .struck-mark {
-  fill: var(--ground);
-  stroke: var(--bone);
+  fill: var(--paper);
+  stroke: var(--ink);
   stroke-width: 1.5px;
 }
 
 .struck-mark--solid {
-  fill: var(--bone);
-  stroke: var(--ground);
+  fill: var(--ink);
+  stroke: var(--paper);
   stroke-width: 1px;
 }
 
 .struck-place--warning .struck-mark {
-  stroke: var(--warning);
+  stroke: var(--red);
   stroke-width: 2px;
 }
 
-.chart__sheet text.struck-label {
-  fill: var(--bone);
-}
-
 .chart__sheet text.struck-label--warning {
-  fill: var(--warning);
+  fill: var(--red);
 }
 
-/* The storm's closest approach to the circuit: a measured line, ticked at
-   both ends and lettered along its length. */
+/* The storm's closest approach to the circuit: a draftsman's dimension
+   line, ticked at both ends and lettered along its length. */
 .dimension {
   fill: none;
-  stroke: var(--bone-2);
+  stroke: var(--ink);
   stroke-width: 1px;
 }
 
 .dimension-tick {
   fill: none;
-  stroke: var(--bone-2);
+  stroke: var(--ink);
   stroke-width: 1.25px;
 }
 
 .chart__sheet .dimension-label text {
-  fill: var(--bone);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
 }
 
 .chart__sheet .dimension-label .dimension-note {
-  fill: var(--bone-3);
+  font-style: italic;
+  font-size: 11px;
+  fill: var(--pencil-text);
 }
 
 /* ---------------------------------------------------------------------- */
-/* The bar: the way back to the stories, the title, the controls and the   */
-/* chapters' rail                                                          */
+/* The margin: running head, controls and the day scale                    */
 /* ---------------------------------------------------------------------- */
 
+/* The chrome stays above everything, the colophon included. The margin
+   band under it, where the graticule is lettered, is the margin layer's. */
 .chrome {
   position: fixed;
   inset: 0 0 auto;
   z-index: 8;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  height: var(--bar);
-  padding: 0 var(--gutter);
-  background: var(--ground);
-}
-
-.chrome__home {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.3rem;
-  padding-right: var(--space-4);
-  border-right: var(--hairline) solid var(--rule-strong);
-  color: var(--bone);
-  font: 500 0.8125rem / 2 var(--font-text);
-  letter-spacing: 0.01em;
-  text-decoration: none;
-}
-
-.chrome__home:hover {
-  color: var(--signal);
-}
-
-.chrome__back {
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--chrome);
+  padding: 0 var(--margin-side);
+  background: var(--paper);
+  font-family: var(--lettering);
 }
 
 .chrome__title {
-  flex: 1;
-  min-width: 0;
   margin: 0;
-  overflow: hidden;
-  font: 400 1.0625rem / 1 var(--font-display);
-  color: var(--bone-2);
+  font-size: var(--size-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .chrome__dates {
   margin-left: 0.75em;
-  font: 0.75rem / 1 var(--font-mono);
+  color: var(--pencil-text);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bone-3);
 }
 
 .chrome__controls {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-}
-
-/* The bar's buttons: hairline-ruled, quiet until pressed. */
-.units__option span,
-.narration__toggle,
-.listen,
-.play {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2rem;
-  margin: 0;
-  padding: 0 0.7rem;
-  border: var(--hairline) solid var(--rule-strong);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--bone-2);
-  font: 500 0.8125rem / 1 var(--font-text);
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition:
-    color var(--dur-fast) linear,
-    border-color var(--dur-fast) linear,
-    background-color var(--dur-fast) linear;
-}
-
-.narration__toggle:hover,
-.listen:hover,
-.play:hover,
-.units__input:hover:not(:checked) + span {
-  color: var(--bone);
-  border-color: var(--bone-4);
-}
-
-.narration__toggle[aria-pressed="true"],
-.listen[aria-pressed="true"],
-.play[aria-pressed="true"] {
-  color: var(--bone);
-  border-color: var(--tone, var(--signal));
-}
-
-.narration__toggle[aria-pressed="true"] .icon,
-.listen[aria-pressed="true"] .icon,
-.play[aria-pressed="true"] .icon {
-  color: var(--tone, var(--signal));
+  gap: 1.25rem;
 }
 
 /* Units: US | Metric */
 .units {
-  display: inline-flex;
+  display: flex;
+  align-items: center;
+  gap: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
 .units__legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  float: left;
+  margin-right: 0.5rem;
+  padding: 0;
+  font-size: var(--size-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pencil-text);
 }
 
 .units__option {
   position: relative;
   display: inline-flex;
-}
-
-.units__option + .units__option {
-  margin-left: -1px;
 }
 
 .units__input {
@@ -824,15 +703,31 @@ text.place--small {
   cursor: pointer;
 }
 
+.units__option span {
+  display: inline-block;
+  padding: 0.3125rem 0.5625rem 0.25rem;
+  border: 1px solid var(--ink);
+  font-size: var(--size-label);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.units__option + .units__option span {
+  border-left: 0;
+}
+
 .units__input:checked + span {
-  position: relative;
-  color: var(--ground);
-  border-color: var(--bone);
-  background: var(--bone);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.units__input:hover:not(:checked) + span {
+  background: var(--ink-wash);
 }
 
 .units__input:focus-visible + span {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -840,7 +735,38 @@ text.place--small {
 .narration {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 0.75rem;
+}
+
+.narration__toggle,
+.listen,
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0.3125rem 0.625rem 0.25rem 0.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--size-label) / 1.2 var(--lettering);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.narration__toggle:hover,
+.listen:hover,
+.play:hover {
+  background: var(--ink-wash);
+}
+
+.narration__toggle[aria-pressed="true"],
+.listen[aria-pressed="true"],
+.play[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .icon {
@@ -849,7 +775,7 @@ text.place--small {
   flex: none;
   fill: currentColor;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.25;
   stroke-linejoin: round;
 }
 
@@ -867,20 +793,22 @@ text.place--small {
 }
 
 .narration__status {
-  width: 9rem;
-  font: 0.75rem / 1 var(--font-mono);
-  letter-spacing: 0.02em;
+  width: 9.5rem;
+  font-size: var(--size-label);
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  color: var(--bone-3);
+  color: var(--pencil-text);
   white-space: nowrap;
 }
 
 .narration__follow {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font: 500 0.8125rem / 1 var(--font-text);
-  color: var(--bone-2);
+  gap: 0.375rem;
+  font-size: var(--size-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pencil-text);
   cursor: pointer;
 }
 
@@ -891,160 +819,45 @@ text.place--small {
   width: 0.875rem;
   height: 0.875rem;
   margin: 0;
-  border: var(--hairline) solid var(--bone-4);
-  border-radius: 2px;
-  background: transparent;
+  border: 1px solid var(--ink);
+  background: var(--paper);
   cursor: pointer;
 }
 
 .narration__check::after {
   content: "";
-  width: 0.4375rem;
-  height: 0.4375rem;
-  background: var(--signal);
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--ink);
   transform: scale(0);
-  transition: transform var(--dur-fast) var(--ease-out-quint);
-}
-
-.narration__check:checked {
-  border-color: var(--signal);
 }
 
 .narration__check:checked::after {
   transform: scale(1);
 }
 
-/* The chapters' rail along the bar's lower edge: a tick where each chapter
-   starts, a link to it, and a fill as far as the reader has read. A tick
-   pointed at or focused shows its chapter's name. */
-.chapter-index {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: var(--rule);
-}
-
-.chapter-index__fill {
-  position: absolute;
-  inset: 0;
-  background: var(--signal);
-  transform-origin: 0 50%;
-  transform: scaleX(var(--progress, 0));
-}
-
-.chapter-index__list {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chapter-index__item {
-  position: relative;
-}
-
-.chapter-index__link {
-  position: absolute;
-  bottom: 0;
-  left: -0.75rem;
-  width: 1.5rem;
-  height: 0.9rem;
-  color: var(--bone-2);
-  text-decoration: none;
-}
-
-.chapter-index__item:first-child .chapter-index__link {
-  left: 0;
-}
-
-.chapter-index__link::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 1px;
-  height: 5px;
-  background: var(--bone-3);
-}
-
-.chapter-index__item:first-child .chapter-index__link::before {
-  left: 0;
-}
-
-.chapter-index__link:hover::before,
-.chapter-index__link:focus-visible::before {
-  height: 9px;
-  background: var(--signal);
-}
-
-.chapter-index__link:focus-visible {
-  outline: 1px solid var(--signal);
-  outline-offset: 1px;
-  box-shadow: none;
-}
-
-.chapter-index__label {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 50%;
-  padding: 0.3rem 0.5rem;
-  border: var(--hairline) solid var(--rule-strong);
-  background: rgb(11 10 9 / 0.94);
-  font: 0.75rem / 1 var(--font-mono);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  transform: translateX(-50%);
-  clip-path: inset(50%);
-  pointer-events: none;
-}
-
-.chapter-index__item:first-child .chapter-index__label {
-  left: 0;
-  transform: none;
-}
-
-.chapter-index__item:last-child .chapter-index__label {
-  left: auto;
-  right: 50%;
-  transform: none;
-}
-
-.chapter-index__link:hover .chapter-index__label,
-.chapter-index__link:focus-visible .chapter-index__label {
-  clip-path: none;
-}
-
-/* ---------------------------------------------------------------------- */
-/* The foot: the race weekend's scale, and the sentence being spoken       */
-/* ---------------------------------------------------------------------- */
-
-/* Thursday to Sunday, Saturday struck from the start; once the call is
-   made, a line of light is drawn through it. */
+/* The race weekend, ruled in the bottom margin. Saturday is unruled and
+   struck from the start; once the call is made it is struck in full ink. */
 .dayscale {
   position: fixed;
   inset: auto 0 0;
   z-index: 5;
-  height: var(--foot);
-  padding: 0 var(--gutter);
-  background: var(--ground);
+  height: var(--margin-bottom);
+  padding: 0 var(--margin-side);
+  background: var(--paper);
+  font-family: var(--lettering);
 }
 
 .dayscale__days,
 .dayscale__rule,
 .dayscale__cursor {
   position: absolute;
-  right: var(--gutter);
-  width: min(28rem, calc(100% - 2 * var(--gutter)));
+  right: var(--margin-side);
+  width: min(30rem, calc(100% - 2 * var(--margin-side)));
 }
 
 .dayscale__days {
-  top: 1.5rem;
+  top: 1.625rem;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   margin: 0;
@@ -1055,52 +868,54 @@ text.place--small {
 .dayscale__day {
   position: relative;
   padding-left: 0.375rem;
-  font: var(--type-label) / 1 var(--font-mono);
-  letter-spacing: 0.06em;
+  font-size: var(--size-label);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--bone-2);
+  line-height: 1;
 }
 
 .dayscale__day--struck .dayscale__label {
-  color: var(--bone-3);
+  color: var(--pencil-text);
   text-decoration-line: line-through;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--bone-3);
+  text-decoration-color: var(--pencil-text);
 }
 
 .dayscale__note {
   display: none;
   margin-top: 0.3125rem;
-  font-size: 0.625rem;
-  letter-spacing: 0.08em;
-  color: var(--signal);
+  font-style: italic;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
 }
 
 .dayscale__rule {
   top: 0.75rem;
-  height: 0.5rem;
+  height: 0.75rem;
   overflow: visible;
 }
 
 .dayscale__rule path {
   fill: none;
-  stroke: var(--rule-strong);
+  stroke: var(--ink);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
+/* Saturday's interval is unruled. Once the call is made, a heavy stroke is
+   drawn through it, left to right. */
 .dayscale__day--struck::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: -0.7rem;
-  height: 2px;
-  background: var(--signal);
-  box-shadow: 0 0 6px var(--signal);
+  top: -0.83rem;
+  height: 2.5px;
+  background: var(--ink);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 900ms var(--ease-out-expo);
+  transition: transform 900ms var(--ease-out);
 }
 
 .dayscale.is-called .dayscale__day--struck::before {
@@ -1108,9 +923,9 @@ text.place--small {
 }
 
 .dayscale.is-called .dayscale__day--struck .dayscale__label {
-  color: var(--bone);
-  text-decoration-color: var(--signal);
-  text-decoration-thickness: 1.5px;
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 2px;
 }
 
 .dayscale.is-called .dayscale__note {
@@ -1118,60 +933,43 @@ text.place--small {
 }
 
 .dayscale__cursor {
-  top: 0.4375rem;
-  height: 1rem;
+  top: 0.375rem;
+  height: 1.375rem;
   pointer-events: none;
 }
 
-.dayscale__cursor::before,
-.dayscale__cursor::after {
+.dayscale__cursor::before {
   content: "";
   position: absolute;
-  left: calc(var(--t, 0) * 100%);
-}
-
-.dayscale__cursor::before {
   top: 0;
-  width: 1px;
+  left: calc(var(--t, 0) * 100%);
+  width: 2px;
   height: 100%;
-  margin-left: -0.5px;
-  background: var(--bone);
+  margin-left: -1px;
+  background: var(--ink);
 }
 
-.dayscale__cursor::after {
-  top: 0.3125rem;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
-  border-radius: 50%;
-  background: var(--bone);
-  box-shadow: 0 0 6px var(--signal);
-}
-
-.dayscale__cursor.is-before::before,
-.dayscale__cursor.is-before::after {
-  background: var(--bone-4);
-  box-shadow: none;
+.dayscale__cursor.is-before::before {
+  background: var(--pencil);
 }
 
 /* The sentence being spoken, while the narration plays. */
 .caption {
   position: absolute;
-  left: var(--gutter);
-  top: 50%;
-  width: calc(100% - 2 * var(--gutter) - min(28rem, 100%) - 2rem);
+  left: var(--margin-side);
+  bottom: 0.875rem;
+  width: calc(100% - 2 * var(--margin-side) - min(30rem, 100%) - 1.5rem);
   margin: 0;
   overflow: hidden;
-  font: 400 0.9375rem / 1.3 var(--font-display);
-  color: var(--bone);
-  transform: translateY(-50%);
+  font: italic var(--size-small) / 1.35 var(--text);
+  color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
 /* ---------------------------------------------------------------------- */
-/* The text                                                               */
+/* The text: notes knocked out of the chart                               */
 /* ---------------------------------------------------------------------- */
 
 .story {
@@ -1179,32 +977,20 @@ text.place--small {
   z-index: 1;
 }
 
-/* Each chapter's accent, brought to the signal's lightness and kept quiet,
-   so the blues of the CMS read as light on the night ground and its red as
-   a muted rose, never as the warning coral. Browsers without relative
-   colours keep the story's signal. */
-.chapter {
-  --tone: var(--signal);
-}
-
-@supports (color: oklch(from red l c h)) {
-  .chapter {
-    --tone: oklch(from var(--accent, #8fb0d8) 0.8 clamp(0.03, c, 0.07) h);
-  }
-}
-
-/* A note reads in the column on the left, over the map's shade. */
+/* Each note is ruled as the legend is, its left edge on the frame's
+   neatline, so no strip of chart is left between frame and note. */
 .note {
-  width: var(--column);
-  margin-left: var(--column-left);
-  text-shadow: var(--shadow-text);
+  width: calc(var(--column) + var(--column-left) - var(--margin-side));
+  margin-left: var(--margin-side);
+  padding: 1.125rem 1.375rem 1.25rem;
+  background: var(--sheet);
+  border: 1px solid var(--ink);
 }
 
 .copy {
   margin: 0;
-  font-size: var(--type-body);
-  line-height: 1.65;
-  color: var(--bone);
+  font-size: var(--size-text);
+  line-height: 1.62;
   text-wrap: pretty;
   hanging-punctuation: first;
 }
@@ -1224,69 +1010,39 @@ text.place--small {
   display: none;
 }
 
-/* The cover: the way in. The facts, the title and the dek at the foot of
-   the first screen, over the storm; the legend and the byline after it. On
-   a phone the title stands at the head of the map and a key in one line at
-   its foot, the storm between them. */
+/* The cover: the title, then the legend, in the frame's left column, each
+   ruled and set on the neatline; the byline and notice follow as the first
+   note of the scroll. On a phone the first screen is the title and a key in
+   one line; the legend follows. */
 .cover {
   position: relative;
-  padding: 0 0 var(--beat);
-}
-
-.cover__first {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: calc(var(--bar) + var(--space-7)) var(--gutter) calc(var(--foot) + var(--space-7));
+  padding: var(--margin-top) 0 calc(var(--margin-bottom) + 2rem);
 }
 
 .cover__title {
-  display: grid;
-  gap: var(--space-3);
-  width: min(40rem, 48vw);
-  text-shadow: var(--shadow-text);
-}
-
-.cover__facts,
-.end-card__facts {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: 0.25rem;
-  margin: 0 0 0 -1.4em;
-  clip-path: inset(-0.5em -0.5em -0.5em 1.4em);
-}
-
-/* Dots between facts never start a line. */
-.cover__facts > span::before,
-.end-card__facts > span::before {
-  content: "·";
-  display: inline-block;
-  width: 1.4em;
-  text-align: center;
-  color: var(--bone-4);
+  width: min(42rem, calc(100vw - 2 * var(--margin-side)));
+  margin-left: var(--margin-side);
+  padding: 1.5rem 1.75rem 1.75rem;
+  background: var(--sheet);
+  border: 1px solid var(--ink);
 }
 
 .cover__heading {
-  margin: 0 0 0 -0.04em;
-  font-family: var(--font-display);
-  font-size: var(--type-title-1);
-  font-weight: 300;
-  font-variation-settings: "opsz" 144;
-  line-height: 0.92;
-  letter-spacing: -0.03em;
-  color: var(--bone);
+  margin: 0;
+  font-family: var(--lettering);
+  font-size: var(--size-title);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
   text-wrap: balance;
 }
 
 .cover__dek {
   max-width: 32rem;
-  margin: 0;
-  font-size: var(--type-lede);
+  margin: 1.25rem 0 0;
+  font-size: var(--size-dek);
   line-height: 1.45;
-  color: var(--bone-2);
   text-wrap: pretty;
 }
 
@@ -1294,65 +1050,67 @@ text.place--small {
   display: none;
 }
 
-.cover__cue {
-  position: absolute;
-  left: var(--gutter);
-  bottom: calc(var(--foot) + var(--space-4));
-  margin: 0;
-  font: var(--type-label) / 1 var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bone-3);
-}
-
+/* The legend hangs from the title block, the two sharing a rule. */
 .cover .legend {
-  margin-left: var(--column-left);
+  margin: -1px 0 0 var(--margin-side);
 }
 
 .cover__notes {
-  width: min(24rem, var(--column));
-  margin: 45svh 0 0 var(--column-left);
-  text-shadow: var(--shadow-text);
+  width: min(24rem, calc(100vw - 2 * var(--margin-side)));
+  margin: 45svh 0 0 var(--margin-side);
+  padding: 0.875rem 1.125rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--ink);
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  line-height: 1.5;
+  letter-spacing: 0.04em;
 }
 
 .cover__byline {
   margin: 0 0 0.5rem;
-  font: var(--type-label) / 1.35 var(--font-mono);
-  letter-spacing: 0.08em;
+  font-size: var(--size-small);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--bone);
 }
 
 .cover__notice {
   margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--bone-2);
+  color: var(--pencil-text);
 }
 
-/* The legend: what the marks over the map are, as a ruled list. */
+/* The chart legend: the one ruled box on the sheet besides the readout. On
+   a wide screen its note on the rings stands beside the keys. */
 .legend {
-  width: var(--column);
-  text-shadow: var(--shadow-text);
+  width: min(24rem, 100%);
+  padding: 0.75rem 1rem 0.875rem;
+  background: var(--sheet);
+  border: 1px solid var(--ink);
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  line-height: 1.4;
+  letter-spacing: 0.03em;
 }
 
 .legend__title {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 0.5rem;
+  font-size: var(--size-label);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .legend__items {
   display: grid;
+  gap: 0.375rem;
   margin: 0;
-  border-bottom: var(--hairline) solid var(--rule);
 }
 
 .legend__item {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
+  grid-template-columns: 2.5rem 1fr;
   align-items: center;
-  gap: var(--space-3);
-  padding: 0.625rem 0;
-  border-top: var(--hairline) solid var(--rule);
+  gap: 0.625rem;
 }
 
 .legend__key {
@@ -1367,56 +1125,73 @@ text.place--small {
 
 .legend__text {
   margin: 0;
-  font-size: var(--type-small);
-  line-height: 1.4;
-  color: var(--bone-2);
 }
 
-/* What the rings are: a note, in the reading face. */
+/* What the rings are, in the chart's text face: a printed note, not a key. */
 .legend__note {
-  margin: var(--space-4) 0 0;
-  padding-left: var(--space-3);
-  border-left: var(--hairline) solid var(--signal);
-  font-size: var(--type-small);
-  line-height: 1.55;
-  color: var(--bone-2);
+  margin: 0.625rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink);
+  font: 0.8125rem / 1.45 var(--text);
+  letter-spacing: 0;
 }
 
 .legend__sources {
-  margin: var(--space-3) 0 0;
-  font: 0.6875rem / 1.5 var(--font-mono);
-  letter-spacing: 0.02em;
-  color: var(--bone-3);
+  margin: 0.625rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink);
+  color: var(--pencil-text);
+}
+
+@media (min-width: 64rem) {
+  .legend {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1rem;
+    width: min(42rem, calc(100vw - 2 * var(--margin-side)));
+  }
+
+  .legend__title,
+  .legend__sources {
+    grid-column: 1 / -1;
+  }
+
+  .legend__note {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    padding: 0 0 0 1rem;
+    border-top: 0;
+    border-left: 1px solid var(--ink);
+  }
 }
 
 .key-track {
   fill: none;
-  stroke: var(--signal);
+  stroke: var(--ink);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 2px rgb(143 176 216 / 0.8));
 }
 
 .key-fix {
-  fill: var(--signal);
+  fill: var(--ink);
 }
 
 .key-ring {
   fill: none;
-  stroke: var(--signal);
+  stroke: var(--ink);
   stroke-width: 1.25px;
-  stroke-opacity: 0.8;
 }
 
 .key-jma {
   fill: none;
-  stroke: var(--bone-3);
+  stroke: var(--pencil);
   stroke-width: 1.5px;
 }
 
 .key-cross {
   fill: none;
-  stroke: var(--bone);
-  stroke-width: 1.75px;
+  stroke: var(--ink);
+  stroke-width: 2px;
 }
 
 /* Chapters */
@@ -1428,81 +1203,52 @@ text.place--small {
   margin-top: var(--beat);
 }
 
+/* A chapter's transcript hangs from its last note, the two sharing a rule,
+   so it never stands alone on the chart. */
 .chapter > .note + .transcript {
-  margin-top: var(--space-5);
-}
-
-/* A chapter opens on its number in its own tone, a large serif title, and
-   its first paragraph in the serif, as a beat; the rest is in the reading
-   face. */
-.chapter__kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0 0 var(--space-3);
-  color: var(--tone);
-}
-
-.chapter__kicker::before {
-  content: "";
-  width: 1.5rem;
-  height: 1px;
-  background: var(--tone);
-  box-shadow: 0 0 6px var(--tone);
+  margin-top: -1px;
 }
 
 .chapter__title {
-  margin: 0 0 var(--space-4) -0.03em;
-  font-family: var(--font-display);
-  font-size: var(--type-title-2);
-  font-weight: 300;
-  font-variation-settings: "opsz" 144;
-  line-height: 1;
-  letter-spacing: -0.025em;
-  color: var(--bone);
+  margin: 0 0 0.75rem;
+  color: var(--ink);
+  font-family: var(--lettering);
+  font-size: var(--size-heading);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-wrap: balance;
 }
 
-.note--lead .copy {
-  font-family: var(--font-display);
-  font-size: clamp(1.1875rem, 1.35vw, 1.375rem);
-  font-weight: 340;
-  font-variation-settings: "opsz" 36;
-  line-height: 1.42;
-  letter-spacing: -0.005em;
-}
-
 .listen {
-  margin: 0 0 var(--space-4);
+  margin: 0 0 1rem;
 }
 
 .listen__length {
-  font: 0.75rem / 1 var(--font-mono);
+  color: inherit;
+  opacity: 0.8;
   font-variant-numeric: tabular-nums;
-  color: var(--bone-3);
 }
 
-/* Transcripts: readable as text, the sentence being spoken underlined in
-   the chapter's tone. */
+/* Transcripts: readable as text, the sentence being spoken underlined. */
 .transcript__summary {
-  width: max-content;
-  max-width: 100%;
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
-.transcript__summary:hover {
-  color: var(--bone);
-}
-
 .transcript__summary::marker {
-  color: var(--bone-4);
+  color: var(--pencil-text);
 }
 
 .transcript__length {
   margin-left: 0.5em;
-  color: var(--bone-3);
+  color: var(--pencil-text);
   text-transform: none;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
 }
 
 .transcript__audio {
@@ -1519,24 +1265,21 @@ text.place--small {
   margin: 0.75rem 0 0;
   font-size: 0.9375rem;
   line-height: 1.6;
-  color: var(--bone-2);
 }
 
 .cue.is-current {
-  color: var(--bone);
-  background: color-mix(in oklab, var(--tone) 14%, transparent);
+  background: var(--ink-wash);
   text-decoration-line: underline;
-  text-decoration-color: var(--tone);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.24em;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
-/* Stages: a panel of records that stays pinned near the foot of the screen
-   while the stage's run scrolls past, and the chart's time runs over it
-   (assets/js/figures). Without JavaScript the records are their captions
-   and text, and nothing is pinned. */
+/* Stages: a note of instrument records that stays pinned at the foot of
+   the screen while the stage's run scrolls past, and the chart's time runs
+   over it (assets/js/figures). Without JavaScript the records are their
+   captions and text, and nothing is pinned. */
 .chapter > .stage {
   margin-top: var(--beat);
 }
@@ -1553,19 +1296,11 @@ html:not(.js) .stage__run {
   display: none;
 }
 
-.note--records,
-.timeline {
-  padding: var(--space-4);
-  background: var(--panel);
-  border-top: var(--hairline) solid var(--rule-strong);
-  text-shadow: none;
-}
-
 .note--records {
   position: sticky;
-  bottom: calc(var(--foot) + var(--space-3));
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-3);
+  bottom: var(--margin-bottom);
+  padding-top: 1rem;
+  padding-bottom: 1rem;
 }
 
 .record {
@@ -1573,37 +1308,33 @@ html:not(.js) .stage__run {
 }
 
 .record + .record {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: var(--hairline) solid var(--rule);
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
 }
 
 .record__caption {
   display: block;
 }
 
-/* The record's title states its finding, in the serif. */
 .record__title {
   margin: 0;
-  font: 400 1.0625rem / 1.3 var(--font-display);
-  font-variation-settings: "opsz" 24;
-  color: var(--bone);
+  font: var(--size-small) / 1.3 var(--lettering);
+  letter-spacing: 0.03em;
   text-wrap: balance;
 }
 
 .record__notice {
   margin: 0.375rem 0 0;
-  font: 0.6875rem / 1.35 var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--warning);
+  font: italic var(--size-label) / 1.3 var(--lettering);
+  letter-spacing: 0.04em;
 }
 
 .record__plot {
   display: block;
   width: 100%;
   height: clamp(4.25rem, 10svh, 6rem);
-  margin-top: var(--space-2);
+  margin-top: 0.25rem;
   overflow: visible;
 }
 
@@ -1618,10 +1349,9 @@ html:not(.js) .record__plot {
 }
 
 .record__source {
-  margin: var(--space-2) 0 0;
-  font: 0.6875rem / 1.45 var(--font-mono);
-  letter-spacing: 0.01em;
-  color: var(--bone-3);
+  margin: 0.25rem 0 0;
+  font: 0.75rem / 1.4 var(--text);
+  color: var(--pencil-text);
   text-wrap: pretty;
 }
 
@@ -1629,32 +1359,37 @@ html:not(.js) .record__plot {
 .record__controls {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  gap: 0.875rem;
+  margin-top: 0.5rem;
 }
 
 html:not(.js) .record__controls {
   display: none;
 }
 
+.play:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .record__clock {
   margin: 0;
-  font: 0.75rem / 1.2 var(--font-mono);
+  font: var(--size-label) / 1.2 var(--lettering);
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  color: var(--bone-3);
+  color: var(--pencil-text);
 }
 
 .record__elapsed {
-  color: var(--bone);
+  color: var(--ink);
 }
 
 /* What the drawing shows, as text: read out with JavaScript, shown
    without it. */
 .record__alt {
   margin: 0.5rem 0 0;
-  font-size: var(--type-small);
+  font-size: var(--size-small);
   line-height: 1.5;
-  color: var(--bone-2);
 }
 
 .js .record__alt {
@@ -1667,121 +1402,120 @@ html:not(.js) .record__controls {
   white-space: nowrap;
 }
 
-/* The records' lettering, mono, on a halo of the panel, so a label that
-   meets a line stays legible. */
+/* The figures' lettering on a halo of paper, as the chart's is, so a label
+   that meets a line stays legible. */
 .record__plot text,
 .timeline__axis text {
   paint-order: stroke;
-  stroke: var(--ground);
+  stroke: var(--paper);
   stroke-width: 3px;
   stroke-linejoin: round;
 }
 
 .record__plot text {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.02em;
-  fill: var(--bone);
+  font-family: var(--lettering);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  fill: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .record__plot .rec-tick {
-  font-size: 9.5px;
-  fill: var(--bone-3);
+  font-size: 10px;
+  fill: var(--pencil-text);
 }
 
 .rec-gridline {
   fill: none;
-  stroke: var(--rule);
-  stroke-width: 1px;
+  stroke: var(--pencil);
+  stroke-width: 0.5px;
+  opacity: 0.55;
 }
 
 .rec-base {
   fill: none;
-  stroke: var(--bone-4);
+  stroke: var(--ink);
   stroke-width: 1px;
 }
 
-/* The record's own line in the chapter's tone, drawn in light; a second
-   series a quiet bone. */
 .rec-ink {
   fill: none;
-  stroke: var(--tone);
+  stroke: var(--ink);
   stroke-width: 1.75px;
   stroke-linejoin: round;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--tone) 80%, transparent));
 }
 
 .rec-pencil {
   fill: none;
-  stroke: var(--bone-3);
+  stroke: var(--pencil);
   stroke-width: 1.25px;
   stroke-linejoin: round;
 }
 
 .rec-head.rec-ink {
-  fill: var(--bone);
+  fill: var(--ink);
   stroke: none;
 }
 
 .rec-head.rec-pencil {
-  fill: var(--bone-3);
+  fill: var(--pencil);
   stroke: none;
 }
 
 .rec-cursor {
   fill: none;
-  stroke: var(--bone-4);
-  stroke-width: 1px;
-  stroke-dasharray: 2 3;
+  stroke: var(--pencil);
+  stroke-width: 0.75px;
+  stroke-dasharray: 2 2;
 }
 
 .rec-extreme {
-  fill: var(--ground);
-  stroke: var(--bone);
+  fill: var(--paper);
+  stroke: var(--ink);
   stroke-width: 1.5px;
 }
 
 .rec-threshold {
   fill: none;
-  stroke: var(--warning);
+  stroke: var(--red);
   stroke-width: 1px;
-  stroke-dasharray: 5 3;
 }
 
 .rec-join {
   fill: none;
-  stroke: var(--bone-3);
+  stroke: var(--pencil);
   stroke-width: 1px;
   stroke-dasharray: 3 3;
 }
 
 .rec-reading {
-  fill: var(--tone);
-  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--tone) 80%, transparent));
-}
-
-.record__plot .rec-label--ink text {
-  fill: var(--bone);
-}
-
-.record__plot .rec-label--pencil text {
-  fill: var(--bone-3);
+  fill: var(--ink);
 }
 
 .record__plot .rec-label--warning text {
-  fill: var(--warning);
+  fill: var(--red);
 }
 
-/* The timeline (chapter 6): a ledger of events, with a time axis down its
-   margin (assets/js/figures/timeline.js). Each event's date is given at the
-   precision it is known to; the disruption rating is a scale of five,
-   filled to the rating in the chapter's tone. */
+.rec-label text {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.record__plot .rec-label--pencil text {
+  fill: var(--pencil-text);
+}
+
+/* The timeline (chapter 6): a ledger of events, with a ruled time axis
+   down its margin (assets/js/figures/timeline.js). Each event's date is
+   given at the precision it is known to; the disruption rating is a small
+   ruled scale of five, filled to the rating. */
 .timeline__body {
   display: grid;
   grid-template-columns: 5.75rem 1fr;
-  margin-top: var(--space-3);
+  margin-top: 0.75rem;
 }
 
 .timeline__axis {
@@ -1807,9 +1541,9 @@ html:not(.js) .timeline__axis {
 
 .event {
   display: grid;
-  gap: 0.1875rem;
-  padding: 0.75rem 0 0.875rem;
-  border-top: var(--hairline) solid var(--rule);
+  gap: 0.125rem;
+  padding: 0.625rem 0 0.75rem;
+  border-top: 1px solid var(--pencil);
 }
 
 .event:first-child {
@@ -1818,66 +1552,64 @@ html:not(.js) .timeline__axis {
 }
 
 .event__date {
-  font: var(--type-label) / 1.3 var(--font-mono);
+  font: var(--size-label) / 1.3 var(--lettering);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--tone);
 }
 
 .event__check {
-  font: 0.75rem / 1.35 var(--font-text);
-  color: var(--bone-3);
+  font: italic 0.75rem / 1.3 var(--text);
+  color: var(--pencil-text);
 }
 
 .event__title {
-  font: 400 1rem / 1.3 var(--font-display);
-  color: var(--bone);
+  font: var(--size-small) / 1.3 var(--lettering);
+  letter-spacing: 0.03em;
 }
 
 .event__text {
-  font-size: var(--type-small);
+  font-size: 0.875rem;
   line-height: 1.5;
-  color: var(--bone-2);
 }
 
 .event__rating {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4375rem;
   margin-top: 0.25rem;
 }
 
-/* Five segments, the first `--rating` of them lit. */
 .rating {
   position: relative;
-  width: 3.25rem;
-  height: 0.3125rem;
-  background: repeating-linear-gradient(to right, var(--rule-strong) 0 calc(20% - 2px), transparent calc(20% - 2px) 20%);
+  width: 3.125rem;
+  height: 0.4375rem;
+  border: 1px solid var(--ink);
+  /* Ruled in fifths. */
+  background-image: linear-gradient(to right, var(--ink) 1px, transparent 1px);
+  background-size: 20% 100%;
 }
 
 .rating__value {
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--rating) * 20%);
-  background: repeating-linear-gradient(to right, var(--tone) 0 calc(100% / var(--rating, 1) - 2px), transparent calc(100% / var(--rating, 1) - 2px) calc(100% / var(--rating, 1)));
+  background: var(--ink);
 }
 
 .rating__number {
-  font: var(--type-label) / 1 var(--font-mono);
+  font: var(--size-label) / 1 var(--lettering);
   font-variant-numeric: tabular-nums;
-  color: var(--bone-2);
 }
 
-/* The rating's key under the heading: an empty scale of five and what it
-   rates. */
+/* The rating's key sits under the heading: an empty scale of five and what
+   it rates. */
 .timeline__key {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--bone-3);
+  gap: 0.5rem;
+  margin: 0.375rem 0 0;
+  font: 0.8125rem / 1.4 var(--text);
+  color: var(--pencil-text);
 }
 
 .timeline__key .rating {
@@ -1885,12 +1617,11 @@ html:not(.js) .timeline__axis {
 }
 
 .timeline__scale {
-  margin: var(--space-3) 0 0;
-  padding-top: var(--space-2);
-  border-top: var(--hairline) solid var(--rule);
-  font-size: 0.75rem;
-  line-height: 1.55;
-  color: var(--bone-3);
+  margin: 0.75rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink);
+  font: 0.75rem / 1.5 var(--text);
+  color: var(--pencil-text);
 }
 
 .timeline__step {
@@ -1898,20 +1629,20 @@ html:not(.js) .timeline__axis {
 }
 
 .timeline__step b {
-  font: var(--type-label) / 1 var(--font-mono);
-  color: var(--bone);
+  font: var(--size-label) / 1 var(--lettering);
+  color: var(--ink);
 }
 
 .timeline__rule,
 .timeline__tick {
   fill: none;
-  stroke: var(--bone-4);
+  stroke: var(--ink);
   stroke-width: 1px;
 }
 
 .timeline__mark {
   fill: none;
-  stroke: var(--tone);
+  stroke: var(--ink);
   stroke-width: 1.5px;
 }
 
@@ -1921,229 +1652,155 @@ html:not(.js) .timeline__axis {
 
 .timeline__leader {
   fill: none;
-  stroke: var(--rule-strong);
-  stroke-width: 1px;
+  stroke: var(--pencil);
+  stroke-width: 0.75px;
 }
 
 .timeline__year {
-  font: 10px var(--font-mono);
-  fill: var(--bone-3);
+  font: 10px var(--lettering);
+  letter-spacing: 0.03em;
+  fill: var(--pencil-text);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------------------------------------------------------------------- */
-/* The end: the story's name over the map, the way back, then the notices  */
-/* ---------------------------------------------------------------------- */
-
-.end-card {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: var(--space-4);
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: calc(var(--bar) + var(--space-7)) var(--gutter) calc(var(--foot) + var(--space-7));
-  text-shadow: var(--shadow-text);
-}
-
-.end-card__title {
-  max-width: 14ch;
-  margin: 0 0 0 -0.04em;
-  font-family: var(--font-display);
-  font-size: var(--type-title-1);
-  font-weight: 300;
-  font-variation-settings: "opsz" 144;
-  line-height: 0.92;
-  letter-spacing: -0.03em;
-  color: var(--bone);
-  text-wrap: balance;
-}
-
-.end-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.end-card__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: var(--hairline) solid var(--rule-strong);
-  background: rgb(11 10 9 / 0.7);
-  font: 500 0.875rem / 1 var(--font-text);
-  color: var(--bone);
-  text-decoration: none;
-  text-shadow: none;
-  transition:
-    border-color var(--dur-fast) linear,
-    background-color var(--dur-fast) linear;
-}
-
-.end-card__action--primary {
-  border-color: var(--signal);
-  color: var(--signal);
-}
-
-.end-card__action:hover {
-  border-color: var(--bone-2);
-  background: rgb(20 18 16 / 0.92);
-}
-
-.end-card__more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
-  margin: var(--space-3) 0 0;
-}
-
-.end-card__stories {
-  font-size: 0.9375rem;
-  color: var(--bone);
-}
-
-/* The notices and sources: a page after the map, rising over it, set as a
-   ruled table of labels and entries. */
+/* The colophon follows the last chapter as the chart's legend of sources:
+   one narrow column, set small, its links ruled in pencil. */
+/* The colophon is a page after the chart: it rises over the sheet, its
+   margins and the day scale, in the flow of the page. */
 .colophon {
   position: relative;
   z-index: 7;
-  padding: var(--space-7) var(--gutter) var(--space-7);
-  background: var(--ground);
-  border-top: var(--hairline) solid var(--rule);
-  font-size: 0.9375rem;
+  min-height: 100svh;
+  padding: calc(var(--chrome) + 2.5rem) var(--margin-side) 4rem;
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  font-size: 0.875rem;
   line-height: 1.55;
-  color: var(--bone-2);
+}
+
+.colophon > * {
+  max-width: 72rem;
+}
+
+.colophon a {
+  text-decoration-color: var(--pencil);
+  text-underline-offset: 0.2em;
+}
+
+.colophon a:hover {
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 1px;
 }
 
 .colophon__title {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-display);
-  font-size: var(--type-title-3);
-  font-weight: 340;
-  line-height: 1.05;
-  letter-spacing: -0.012em;
-  color: var(--bone);
+  margin: 0 0 1rem;
+  font-family: var(--lettering);
+  font-size: var(--size-small);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .colophon__grid {
   display: grid;
-  max-width: 64rem;
-  border-bottom: var(--hairline) solid var(--rule);
+  gap: 1.5rem;
 }
 
-.colophon__part {
-  display: grid;
-  grid-template-columns: 9rem minmax(0, 1fr);
-  column-gap: var(--space-4);
-  padding: var(--space-4) 0 var(--space-3);
-  border-top: var(--hairline) solid var(--rule);
-}
+/* Two columns on a wide screen: the notices and the chart, then the
+   sources beside them. */
+@media (min-width: 52rem) {
+  .colophon__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+  }
 
-.colophon__part > :not(.colophon__heading) {
-  grid-column: 2;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  .colophon__part--sources {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 .colophon__heading {
-  grid-column: 1;
-  grid-row: 1 / span 9;
-  margin: 0;
-  padding-top: 0.2em;
-}
-
-.colophon a {
-  color: var(--bone);
+  margin: 0 0 0.375rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--lettering);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .colophon__list {
-  display: grid;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
   text-wrap: pretty;
 }
 
+.colophon__list li + li {
+  margin-top: 0.375rem;
+}
+
 .colophon__part p {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 0.375rem;
 }
 
 .colophon__licence {
   display: block;
-  font: 0.75rem / 1.45 var(--font-mono);
-  color: var(--bone-3);
+  color: var(--pencil-text);
+  font-family: var(--lettering);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
 }
 
 /* ---------------------------------------------------------------------- */
-/* Narrow screens: notes across the map, on panels, the map between them  */
+/* Narrow screens: notes full width, the chart between them               */
 /* ---------------------------------------------------------------------- */
 
 @media (max-width: 63.99rem) {
-  :root {
-    --column: calc(100vw - 2 * var(--space-3));
-    --column-left: var(--space-3);
+  .cover__title {
+    align-self: start;
+    margin-top: 0.5rem;
+    padding: 1rem 1.125rem 1.25rem;
   }
 
   .note {
-    padding: var(--space-4);
-    background: linear-gradient(180deg, rgb(11 10 9 / 0.92), rgb(11 10 9 / 0.96));
-    border-top: var(--hairline) solid var(--rule-strong);
-    text-shadow: none;
+    padding: 1rem 1.125rem 1.125rem;
   }
 
   .chapter {
     padding-top: 55svh;
   }
-
-  .legend,
-  .cover__notes {
-    padding: var(--space-4);
-    background: linear-gradient(180deg, rgb(11 10 9 / 0.92), rgb(11 10 9 / 0.96));
-    border-top: var(--hairline) solid var(--rule-strong);
-    text-shadow: none;
-  }
 }
 
 @media (max-width: 40rem) {
   :root {
-    --bar: 3rem;
-    --foot: 5rem;
-    --gutter: var(--space-3);
+    --chrome: 2.75rem;
+    --margin-bottom: 4.75rem;
+    --margin-side: 1.375rem;
+    --column-left: calc(var(--margin-side) + 0.5rem);
+    --column: calc(100vw - 2 * var(--column-left));
   }
 
   .chrome {
-    gap: var(--space-2);
+    gap: 0.5rem;
   }
 
-  .chrome__home {
-    padding-right: var(--space-2);
-  }
-
-  .chrome__title,
-  .narration__status {
+  .chrome__title {
     display: none;
   }
 
   .chrome__controls {
-    flex: 1;
-    justify-content: flex-end;
-    gap: var(--space-2);
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
-  .narration {
-    gap: var(--space-2);
-  }
-
-  .units__option span,
-  .narration__toggle {
-    padding: 0 0.55rem;
+  .units__legend,
+  .narration__status {
+    display: none;
   }
 
   /* "Continue", to fit; the whole label is still read out. */
@@ -2156,66 +1813,53 @@ html:not(.js) .timeline__axis {
     white-space: nowrap;
   }
 
+  /* The cover's first screen: a short title at the head of the chart and
+     the key in one line at its foot, the storm between them. */
   .cover {
-    padding-bottom: 30svh;
+    padding: var(--margin-top) 0 30svh;
   }
 
   .cover__first {
+    display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    gap: var(--space-4);
-    padding: calc(var(--bar) + var(--space-4)) var(--space-3) calc(var(--foot) + var(--space-3));
+    min-height: calc(100svh - var(--margin-top));
+    padding: 0 0 var(--margin-bottom);
   }
 
   .cover__title {
-    position: relative;
     width: auto;
-    gap: var(--space-2);
-  }
-
-  /* The night deepens at the head of the map, behind the title, and gives
-     way to the storm below it (a shade that takes no room, so the camera,
-     which keeps the storm below the title, is not moved by it). */
-  .cover__title::before {
-    content: "";
-    position: absolute;
-    inset: -6rem calc(-1 * var(--space-3)) -2.5rem;
-    z-index: -1;
-    background: linear-gradient(to bottom, rgb(11 10 9 / 0.94) 0, rgb(11 10 9 / 0.86) 72%, rgb(11 10 9 / 0) 100%);
-    pointer-events: none;
+    margin: 0 var(--margin-side);
+    padding: 0.75rem 0.875rem 0.875rem;
   }
 
   .cover__heading {
-    font-size: 2.5rem;
-    line-height: 0.95;
+    font-size: 1.625rem;
+    line-height: 1.08;
   }
 
   .cover__dek {
-    font-size: 1rem;
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
     line-height: 1.4;
-  }
-
-  .cover__cue {
-    display: none;
   }
 
   .cover__strip {
     display: flex;
     justify-content: space-between;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    background: rgb(11 10 9 / 0.86);
-    border-top: var(--hairline) solid var(--rule-strong);
-    font: 0.625rem / 1.2 var(--font-mono);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--bone-2);
+    gap: 0.5rem;
+    margin: 0 var(--margin-side);
+    padding: 0.375rem 0.625rem;
+    background: var(--sheet);
+    border: 1px solid var(--ink);
+    font: 0.6875rem / 1.2 var(--lettering);
+    letter-spacing: 0.03em;
   }
 
   .strip__item {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.25rem;
     white-space: nowrap;
   }
 
@@ -2226,118 +1870,83 @@ html:not(.js) .timeline__axis {
   }
 
   .cover .legend {
-    margin-top: 20svh;
+    width: auto;
+    margin: 20svh var(--margin-side) 0;
   }
 
   .cover__notes {
-    width: var(--column);
-    margin-top: 30svh;
+    width: auto;
+    margin: 30svh var(--margin-side) 0;
   }
 
-  .chapter__title {
-    font-size: 2.125rem;
+  .note {
+    width: calc(100vw - 2 * var(--margin-side));
   }
 
-  .note--lead .copy {
-    font-size: 1.1875rem;
-    line-height: 1.4;
+  .narration {
+    gap: 0.5rem;
   }
 
-  /* The foot: the sentence being spoken on its first line, the weekend's
-     scale under it, the basemap's credit at the very foot, below the word
-     that Saturday was cancelled. */
   .dayscale__days,
   .dayscale__rule,
   .dayscale__cursor {
-    width: calc(100% - 2 * var(--gutter));
-  }
-
-  .dayscale__rule {
-    top: 1.375rem;
-  }
-
-  .dayscale__cursor {
-    top: 1.0625rem;
-  }
-
-  .dayscale__days {
-    top: 2.125rem;
-  }
-
-  .dayscale__day--struck::before {
-    top: -0.75rem;
+    width: calc(100% - 2 * var(--margin-side));
   }
 
   .caption {
-    top: 0.25rem;
-    right: var(--gutter);
+    top: auto;
+    bottom: auto;
     width: auto;
-    font-size: 0.8125rem;
-    transform: none;
+    right: var(--margin-side);
     -webkit-line-clamp: 1;
+    top: 0.0625rem;
+    font-size: 0.75rem;
   }
 
   .caption:empty {
     display: none;
   }
 
+  /* The basemap's credit at the foot of the margin, under the day scale. */
   .chart-credit {
-    left: var(--gutter);
-    right: auto;
-    bottom: 0.375rem;
-    font-size: 0.5625rem;
-    text-shadow: none;
+    bottom: 0.3125rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.02em;
   }
 
   /* The readout in three lines of two, small, to leave the band clear. */
   .readout {
-    top: var(--space-2);
-    right: var(--space-3);
+    top: 0.375rem;
+    right: 0.375rem;
     grid-template-columns: auto auto;
-    column-gap: 0.75em;
-    row-gap: 0;
-    justify-items: start;
-    text-align: left;
+    column-gap: 0.625em;
+    padding: 0.25rem 0.4375rem 0.3125rem;
     font-size: 0.625rem;
-    line-height: 1.5;
-  }
-
-  .readout__time {
-    margin: 0;
-    font-size: 0.6875rem;
-  }
-
-  .readout__utc,
-  .readout__agency,
-  .readout__fix {
-    font-size: 0.625rem;
+    line-height: 1.4;
   }
 
   .readout__agency {
     margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
   }
 
-  /* A stage's records keep to the lower part of the screen, the map's
+  /* A stage's records keep to the lower part of the screen, the chart's
      drawing band above them. */
   .note--records {
-    padding: 0.75rem var(--space-3) 0.875rem;
+    padding: 0.75rem 1rem 0.875rem;
   }
 
   .record + .record {
-    margin-top: 0.625rem;
-    padding-top: 0.625rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
   }
 
   .record__title {
-    font-size: 0.9375rem;
-    line-height: 1.25;
+    font-size: 0.75rem;
+    line-height: 1.3;
   }
 
   .record__plot {
     height: 3.75rem;
-    margin-top: 0.25rem;
   }
 
   .record--rain .record__plot,
@@ -2351,41 +1960,9 @@ html:not(.js) .timeline__axis {
   }
 
   .record__source {
-    margin-top: 0.25rem;
-    font-size: 0.625rem;
-    line-height: 1.4;
-  }
-
-  .timeline {
-    padding: var(--space-4) var(--space-3);
-  }
-
-  .timeline__body {
-    grid-template-columns: 4.75rem 1fr;
-  }
-
-  /* The end card at the foot of the screen, the night closing over the
-     storm's whole track above it. */
-  .end-card {
-    align-content: end;
-    padding: calc(var(--bar) + var(--space-6)) var(--space-3) calc(var(--foot) + var(--space-5));
-    background: linear-gradient(to bottom, rgb(11 10 9 / 0) 30%, rgb(11 10 9 / 0.9) 52%, rgb(11 10 9 / 0.96));
-    text-shadow: none;
-  }
-
-  .end-card__title {
-    font-size: 2.75rem;
-  }
-
-  .colophon__part {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-
-  .colophon__part > :not(.colophon__heading),
-  .colophon__heading {
-    grid-column: 1;
-    grid-row: auto;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
   }
 }
 
@@ -2404,19 +1981,7 @@ html:not(.js) .timeline__axis {
   .chart-margin,
   .chrome,
   .dayscale,
-  .listen,
-  .end-card {
-    display: none;
-  }
-
-  :root,
-  body,
-  .colophon {
-    background: #fff;
-    color: #111;
-  }
-
-  body::after {
+  .listen {
     display: none;
   }
 
@@ -2427,14 +1992,6 @@ html:not(.js) .timeline__axis {
     margin: 0 0 1rem;
     padding: 0;
     border: 0;
-    background: none;
-    text-shadow: none;
-  }
-
-  .copy,
-  .chapter__title,
-  .cover__heading {
-    color: #111;
   }
 
   .chapter {
@@ -2443,5 +2000,9 @@ html:not(.js) .timeline__axis {
 
   .chapter > .note + .note {
     margin-top: 0;
+  }
+
+  .chapter > .note + .transcript {
+    margin-top: -1px;
   }
 }
