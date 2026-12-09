@@ -53,6 +53,7 @@ defmodule TyphoonSaturdayWeb.StoryView do
         camera: Jason.encode!(@cover_camera)
       },
       chapters: Enum.map(story.chapters, &chapter(&1, fetch)),
+      rings_note: Records.rings_note(fetch),
       notices: Enum.map(story.notices, &segments/1),
       credits: story.credits,
       days: for({label, date, struck} <- @days, do: %{label: label, date: date, struck: struck})
@@ -66,7 +67,6 @@ defmodule TyphoonSaturdayWeb.StoryView do
       id: chapter.id,
       heading_id: chapter.id <> "-title",
       title: chapter.title,
-      style: "--accent: #{chapter.accent}",
       camera: Jason.encode!(chapter.camera),
       lead: [lead],
       blocks: Records.blocks(chapter.id, rest, fetch),

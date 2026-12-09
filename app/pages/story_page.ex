@@ -136,12 +136,15 @@ defmodule TyphoonSaturdayWeb.StoryPage do
                 <dd class="legend__text">Suzuka Circuit</dd>
               </div>
             </dl>
+            {%if @story.rings_note}
+              <p class="legend__note" data-rings-note="note">{%for s <- @story.rings_note}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+            {/if}
             <p class="legend__sources">Times in JST (UTC+9). Data: JTWC, JMA, OpenStreetMap. Map: OpenFreeMap.</p>
           </div>
         </div>
       </section>
       {%for chapter <- @story.chapters}
-        <section id={chapter.id} class="chapter" data-section={chapter.id} data-chapter-id={chapter.id} data-camera={chapter.camera} style={chapter.style} aria-labelledby={chapter.heading_id} aria-current={if chapter.id == @active_chapter_id do "step" end}>
+        <section id={chapter.id} class="chapter" data-section={chapter.id} data-chapter-id={chapter.id} data-camera={chapter.camera} aria-labelledby={chapter.heading_id} aria-current={if chapter.id == @active_chapter_id do "step" end}>
           <div class="note note--lead">
             <h2 id={chapter.heading_id} class="chapter__title">{chapter.title}</h2>
             {%if chapter.narration}

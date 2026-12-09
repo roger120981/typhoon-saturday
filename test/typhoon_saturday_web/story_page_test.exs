@@ -227,6 +227,20 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     end
   end
 
+  test "notes on the legend that the wind rings are an estimate, in the reader's units",
+       %{html: html} do
+    [legend] = Regex.run(~r{<div class="legend".*?</dl>.*?</div>}s, html)
+
+    assert legend =~ ~s(<p class="legend__note")
+    assert legend =~ "not winds measured at any place"
+    assert legend =~ ~s(<span class="fig__us">19\u00a0mph</span>)
+    assert legend =~ ~s(<span class="fig__orig">18.5\u00a0m/s</span>)
+  end
+
+  test "letters the chapter headings in ink, whatever the chapter", %{html: html} do
+    refute html =~ "--accent"
+  end
+
   test "starts with no active chapter", %{html: html} do
     refute html =~ "aria-current"
   end

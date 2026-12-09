@@ -46,7 +46,8 @@ const WEEKEND = [at("2019-10-09T15:00:00Z"), at("2019-10-13T15:00:00Z")];
 // `approach` draws the storm's closest approach to the circuit once the
 // chart reaches it; `places` marks the places the storm struck, in place of
 // the JMA's milestones; `milestonesBefore` keeps back the milestones a later
-// chapter tells.
+// chapter tells; `ringNote` sets the legend's note on the wind rings beside
+// their labels.
 const PLANS = {
   cover: { time: [[0, COVER_TIME]], ink: false, camera: "cover", readout: false },
   "a-storm-the-size-of-a-country": { time: [[0, GENESIS], [1, COVER_TIME]] },
@@ -61,6 +62,7 @@ const PLANS = {
   "saturday-the-empty-circuit": {
     time: [[0, SATURDAY], ["stage:start", SATURDAY], ["stage:end", SATURDAY_LATE]],
     approach: true,
+    ringNote: true,
     milestonesBefore: LANDFALL_LINE,
   },
   "where-the-storm-landed": {
@@ -163,6 +165,7 @@ export function chartState(sectionId, progress, { finished = false, marks = {}, 
     readout: !(narrow && "stage:start" in marks) && (stage.readout ?? plan.readout ?? true),
     rings: stage.rings ?? plan.rings ?? true,
     approach: plan.approach ?? false,
+    ringNote: plan.ringNote ?? false,
     places: plan.places ?? false,
     milestones: !plan.places,
     milestonesBefore: plan.milestonesBefore ?? Infinity,

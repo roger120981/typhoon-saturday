@@ -126,3 +126,34 @@ export function ringLabelSpot(points, width, frame, { rays = [], taken = [], pat
 
   return null;
 }
+
+// Where a printed note of `size` ({width, height}) goes beside the lettered
+// box it explains (`anchor`): under it, else over it, each from the label's
+// left end, then its right; else in a corner of the band the camera fits
+// (`band`, the frame's insets), the top right first. The note stays inside
+// the band, apart from the `taken` boxes and off the `paths`. Null where
+// none is clear.
+const NOTE_GAP = 6;
+
+export function noteSpot(anchor, { width, height }, frame, band, taken = [], paths = []) {
+  const limit = { left: band.left, right: frame.width - band.right, top: band.top, bottom: frame.height - band.bottom };
+  const at = (left, top) => ({ left, top, right: left + width, bottom: top + height });
+
+  const beside = anchor
+    ? [
+        at(anchor.left, anchor.bottom + NOTE_GAP),
+        at(anchor.right - width, anchor.bottom + NOTE_GAP),
+        at(anchor.left, anchor.top - NOTE_GAP - height),
+        at(anchor.right - width, anchor.top - NOTE_GAP - height),
+      ]
+    : [];
+  const corners = [
+    at(limit.right - width, limit.top),
+    at(limit.right - width, limit.bottom - height),
+    at(limit.left, limit.top),
+    at(limit.left, limit.bottom - height),
+  ];
+
+  const within = (box) => box.left >= limit.left && box.right <= limit.right && box.top >= limit.top && box.bottom <= limit.bottom;
+  return [...beside, ...corners].find((box) => within(box) && isClear(box, frame, taken, paths)) ?? null;
+}

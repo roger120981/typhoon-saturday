@@ -59,6 +59,26 @@ defmodule TyphoonSaturdayWeb.Records do
     end
   end
 
+  @doc """
+  The legend's note on the wind rings: what JTWC's rings are, against the
+  strongest winds measured near the circuit on Saturday, at Yokkaichi. Nil
+  when either of Yokkaichi's wind series is missing.
+  """
+  @spec rings_note((String.t() -> map() | nil)) :: list() | nil
+  def rings_note(fetch) do
+    with %{} = mean <- series(fetch, "yokkaichi_wind_mean"),
+         %{} = gust <- series(fetch, "yokkaichi_wind_gust") do
+      {_at, highest} = mean_or_gust(mean)
+      {_at, strongest} = mean_or_gust(gust)
+
+      Copy.segments(
+        "Wind rings are JTWC's estimate of the farthest reach of 34-, 50- and 64-knot one-minute winds " <>
+          "in each quarter of the storm, not winds measured at any place. At Yokkaichi, near the circuit, " <>
+          "the strongest 10-minute mean wind on Saturday was #{one(highest)} m/s and the strongest gust #{one(strongest)} m/s."
+      )
+    end
+  end
+
   defp note(segments, n), do: %{kind: :note, mark: "p#{n}", segments: segments}
 
   defp insert_after(notes, paragraph, block) do
@@ -243,7 +263,7 @@ defmodule TyphoonSaturdayWeb.Records do
       id: "lap",
       title:
         Copy.segments(
-          "A modelled #{lap_clock(lap["lap_time_s"])} lap: slowest at #{one(slowest_v * 3.6)} km/h, #{two(slowest_s / 1000)} km in"
+          "A modelled #{lap_clock(lap["lap_time_s"])} lap: slowest at #{one(slowest_v * 3.6)} km/h, #{two(slowest_s / 1000)} km into the lap"
         ),
       summary:
         Copy.segments(

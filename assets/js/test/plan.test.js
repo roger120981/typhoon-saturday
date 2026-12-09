@@ -178,3 +178,9 @@ test("on a phone a chapter's pinned records take the readout's place", () => {
   // A chapter without records pinned keeps it.
   assert.equal(chartState("a-storm-the-size-of-a-country", 0.5, { narrow: true }).readout, true);
 });
+
+test("chapter 3 notes by the wind rings what they are", () => {
+  assert.equal(chartState("saturday-the-empty-circuit", 0.5).ringNote, true);
+  assert.equal(chartState("a-storm-the-size-of-a-country", 0.5).ringNote, false);
+  assert.equal(chartState("where-the-storm-landed", 0.1).ringNote, false);
+});

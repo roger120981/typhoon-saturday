@@ -12,7 +12,8 @@ test("letters a dimension line so it reads left to right, whichever way it runs"
 });
 
 test("names the places the storm struck, approximate positions said so, in the reader's units", () => {
-  assert.equal(struckName("landfall_izu", true, "us"), "Landfall, about 19:00 JST (approx.)");
+  // (The landfall's time is already "about": its label does not hedge twice.)
+  assert.equal(struckName("landfall_izu", true, "us"), "Landfall, about 19:00 JST");
   assert.equal(struckName("hoyasu_levee_breach", true, "metric"), "Levee breach, Hoyasu (approx.)");
   assert.match(struckName("hakone_station", false, "metric"), /^Hakone, 922\.5\smm on Saturday$/);
   assert.match(struckName("hakone_station", false, "us"), /^Hakone, 36\.3\sin \(922\.5\smm\) on Saturday$/);

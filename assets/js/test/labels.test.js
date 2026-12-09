@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { crosses, leaderTo, onSheet, placeLabel, ringLabelSpot } from "../chart/labels.js";
+import { crosses, leaderTo, noteSpot, onSheet, placeLabel, ringLabelSpot } from "../chart/labels.js";
 
 const frame = { width: 400, height: 300 };
 const left = { dx: -10, dy: 20, anchor: "end" };
@@ -114,4 +114,33 @@ test("a point is on the sheet only inside the frame, so a label off it is not sl
   assert.equal(onSheet([-30, 100], frame), false);
   assert.equal(onSheet([200, 320], frame), false);
   assert.equal(onSheet([410, 10], frame), false);
+});
+
+// A printed note beside a lettered label: under it, else over it, else in a
+// corner of the band the camera fits, inside that band and clear.
+const sheet = { width: 800, height: 600 };
+const band = { top: 20, right: 20, bottom: 40, left: 300 };
+const note = { width: 200, height: 60 };
+const label = { left: 400, right: 520, top: 200, bottom: 214 };
+
+test("sets a note under the label it explains, from the label's left end", () => {
+  const spot = noteSpot(label, note, sheet, band);
+  assert.deepEqual(spot, { left: 400, top: 220, right: 600, bottom: 280 });
+});
+
+test("sets the note over the label where the band's foot cuts it", () => {
+  const low = { left: 400, right: 520, top: 500, bottom: 514 };
+  assert.deepEqual(noteSpot(low, note, sheet, band), { left: 400, top: 434, right: 600, bottom: 494 });
+});
+
+test("aligns the note to the label's right end where the band's edge cuts it", () => {
+  const right = { left: 640, right: 760, top: 200, bottom: 214 };
+  assert.deepEqual(noteSpot(right, note, sheet, band), { left: 560, top: 220, right: 760, bottom: 280 });
+});
+
+test("keeps the note off what is drawn, in a corner of the band if need be", () => {
+  const busy = [{ left: 300, right: 780, top: 150, bottom: 520 }];
+  assert.deepEqual(noteSpot(label, note, sheet, band, busy), { left: 580, top: 20, right: 780, bottom: 80 });
+  assert.equal(noteSpot(label, note, sheet, band, [{ left: 0, right: 800, top: 0, bottom: 600 }]), null);
+  assert.deepEqual(noteSpot(null, note, sheet, band), { left: 580, top: 20, right: 780, bottom: 80 });
 });

@@ -504,6 +504,25 @@ text.place--small {
   display: none;
 }
 
+/* The legend's note on the wind rings, set beside their labels in chapter
+   3 (assets/js/chart/storm.js): a small ruled box, as the legend is. */
+.ring-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(17.5rem, calc(100vw - 2.5rem));
+  margin: 0;
+  padding: 0.4375rem 0.625rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font: 0.75rem / 1.45 var(--text);
+  color: var(--ink);
+}
+
+.ring-note[hidden] {
+  display: none;
+}
+
 /* The reconstructed lap (chapter 5): the car, the way it heads, and the
    notice that it is a reconstruction. */
 .lap-car {
@@ -1016,7 +1035,8 @@ text.place--small {
   color: var(--pencil-text);
 }
 
-/* The chart legend: the one ruled box on the sheet besides the readout. */
+/* The chart legend: the one ruled box on the sheet besides the readout. On
+   a wide screen its note on the rings stands beside the keys. */
 .legend {
   width: min(24rem, 100%);
   padding: 0.75rem 1rem 0.875rem;
@@ -1063,11 +1083,43 @@ text.place--small {
   margin: 0;
 }
 
+/* What the rings are, in the chart's text face: a printed note, not a key. */
+.legend__note {
+  margin: 0.625rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink);
+  font: 0.8125rem / 1.45 var(--text);
+  letter-spacing: 0;
+}
+
 .legend__sources {
   margin: 0.625rem 0 0;
   padding-top: 0.5rem;
   border-top: 1px solid var(--ink);
   color: var(--pencil-text);
+}
+
+@media (min-width: 64rem) {
+  .legend {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1rem;
+    width: min(46rem, 100%);
+  }
+
+  .legend__title,
+  .legend__sources {
+    grid-column: 1 / -1;
+  }
+
+  .legend__note {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    padding: 0 0 0 1rem;
+    border-top: 0;
+    border-left: 1px solid var(--ink);
+  }
 }
 
 .key-track {
@@ -1109,7 +1161,7 @@ text.place--small {
 
 .chapter__title {
   margin: 0 0 0.75rem;
-  color: var(--accent, var(--ink));
+  color: var(--ink);
   font-family: var(--lettering);
   font-size: var(--size-heading);
   font-weight: 400;

@@ -1,12 +1,13 @@
 // The storm on the chart: the JTWC best track plotted in pencil and inked
 // fix by fix, a date stamp at each 00 UTC fix, the 34, 50 and 64-kt wind
 // rings at the current fix, the storm's symbol at the head of the ink, the
-// JMA's milestones (its own series, drawn and lettered apart) and a readout
-// of the current fix.
+// JMA's milestones (its own series, drawn and lettered apart), a readout
+// of the current fix and, where the plan asks, the legend's note on what the
+// rings are, set beside their labels.
 
 import { windRing } from "./geometry.js";
 import { dateStamps, fixStamps, readout as readoutAt, stateAt } from "./track.js";
-import { isClear, leaderTo, onSheet, placeLabel, ringLabelSpot } from "./labels.js";
+import { isClear, leaderTo, noteSpot, onSheet, placeLabel, ringLabelSpot } from "./labels.js";
 import { drawOn, pathOf, pool, set, show, svg, text } from "./svg.js";
 import { display, figure } from "../units.js";
 
@@ -32,7 +33,7 @@ const TIMES_ZOOM = 6.5;
 // inside the frame.
 const LETTER = 6.4;
 
-export function createStorm({ sheet, notes, fixes, milestones }) {
+export function createStorm({ sheet, notes, fixes, milestones, ringNote = null }) {
   const layer = svg("g", { class: "storm" }, sheet);
   const plotLine = svg("path", { class: "plot" }, layer);
   const plotFixes = pool(layer, (parent) => svg("circle", { class: "plot", r: 1.75 }, parent));
@@ -97,6 +98,17 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
     pressure: readout.querySelector('[data-row="pressure"]'),
     fix: readout.querySelector(".readout__fix"),
   };
+
+  // The legend's note on the rings, printed again beside their labels: its
+  // figures follow the reader's units as the legend's do.
+  const note = ringNote?.cloneNode(true) ?? null;
+  if (note) {
+    note.className = "ring-note";
+    note.removeAttribute("data-rings-note");
+    note.hidden = true;
+    notes.appendChild(note);
+  }
+  let noteSize = null;
 
   const dayStamps = dateStamps(fixes);
   const timeStamps = fixStamps(fixes);
@@ -192,6 +204,25 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
     return boxes;
   }
 
+  // The note beside the first ring lettered (the one that names the agency),
+  // else in a corner of the band, clear of what is drawn; else not set.
+  function drawRingNote(shown, anchor, frame, band, taken, paths) {
+    if (!note) return null;
+    note.hidden = !shown;
+    if (!shown) return null;
+
+    if (!noteSize || noteSize.frame !== frame.width) {
+      note.style.visibility = "hidden";
+      noteSize = { width: note.offsetWidth, height: note.offsetHeight, frame: frame.width };
+      note.style.visibility = "";
+    }
+    const spot = noteSpot(anchor, noteSize, frame, band, taken, paths);
+    note.hidden = !spot;
+    if (!spot) return null;
+    note.style.transform = `translate(${spot.left.toFixed(0)}px, ${spot.top.toFixed(0)}px)`;
+    return spot;
+  }
+
   // The chart's time, and the values of the fix it has reached.
   function drawReadout(fix, time, visible, units) {
     readout.hidden = !visible || !fix;
@@ -215,7 +246,7 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
   return {
     // `state` is the plan's (`../story/plan.js`); `project` maps [lng, lat]
     // to [x, y] on the sheet.
-    draw(state, { project, frame, zoom, units, reducedMotion, isWater = () => true, drawn = { taken: [], paths: [] } }) {
+    draw(state, { project, frame, band, covered = [], zoom, units, reducedMotion, isWater = () => true, drawn = { taken: [], paths: [] } }) {
       const plotted = stateAt(fixes, state.plotted);
       const inked = state.inked === null ? null : stateAt(fixes, state.inked);
       const current = inked ?? plotted;
@@ -280,20 +311,38 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
 
       // The wind rings are lettered last: a milestone's label always finds
       // a place, and a ring's goes unlettered where none is clear.
-      taken.push(
-        ...drawRings(project, current.index, frame, reducedMotion, state.rings, [...prior.taken, ...taken], [...prior.paths, ...paths], isWater),
-      );
+      const ringBoxes = drawRings(project, current.index, frame, reducedMotion, state.rings, [...prior.taken, ...taken], [...prior.paths, ...paths], isWater);
+      taken.push(...ringBoxes);
 
       drawReadout(current.fix, state.inked ?? state.plotted, state.readout, units);
+
+      // (The readout, ruled in its corner, and on a phone the chapter's
+      // notes over the chart, are kept clear of too.)
+      const noteShown = Boolean(state.ringNote && state.rings && current.index >= 0);
+      const readoutBox =
+        noteShown && !readout.hidden
+          ? { left: readout.offsetLeft, top: readout.offsetTop, right: readout.offsetLeft + readout.offsetWidth, bottom: readout.offsetTop + readout.offsetHeight }
+          : null;
+      const noted = drawRingNote(
+        noteShown,
+        ringBoxes[0] ?? null,
+        frame,
+        band ?? { top: 0, right: 0, bottom: 0, left: 0 },
+        [...prior.taken, ...taken, ...covered, ...(readoutBox ? [readoutBox] : [])],
+        [...prior.paths, ...paths],
+      );
+      if (noted) taken.push(noted);
 
       // What the storm holds of the sheet, for the layers lettered after it.
       drawn.taken.push(...taken);
       drawn.paths.push(...paths);
     },
 
-    // The figures in the readout follow the reader's units.
+    // The figures in the readout follow the reader's units, and the note
+    // is measured again in them.
     refresh() {
       readoutKey = "";
+      noteSize = null;
     },
   };
 }

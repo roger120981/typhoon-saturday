@@ -191,7 +191,7 @@
       {
         "data": {
           "accent": "#35597d",
-          "body": "On Saturday, 12 October, the grandstands were empty, and the storm passed by. By our estimate its centre came closest to the circuit at about 16:20 local time, about 190 km to the south-east: 193 km on the Joint Typhoon Warning Center's track and 192 km on the Japan Meteorological Agency's. Best-track positions are given to a tenth of a degree, so the estimate is good to about 10 km.\n\nThe nearest weather station, at Yokkaichi, recorded 88.5 mm of rain that day and a strongest gust of 18.5 m/s. A hard autumn storm, and no more than that.\n\nThe reason for caution lay to the east.",
+          "body": "On Saturday, 12 October, the grandstands were empty, and the storm passed by. By our estimate its centre came closest to the circuit at about 16:20 local time, about 190 km to the south-east: 193 km on the Joint Typhoon Warning Center's track and 192 km on the Japan Meteorological Agency's. Best-track positions are given to a tenth of a degree, so the estimate is good to about 10 km.\n\nThe nearest weather station, at Yokkaichi, recorded 88.5 mm of rain that day and a strongest gust of 18.5 m/s. A hard autumn storm, and no more than that. The rings on the chart are the Joint Typhoon Warning Center's estimate of the farthest reach of 34-, 50- and 64-knot one-minute winds in each quarter of the storm, not winds measured at any place; at Yokkaichi the strongest 10-minute mean wind was 8.3 m/s.\n\nThe reason for caution lay to the east.",
           "camera": {
             "bearing": 0,
             "center": [137.75, 34.45],
@@ -248,7 +248,7 @@
             ]
           },
           "position": 3,
-          "seed_hash": "4c101e980c0d3ad3b7f1a72812d049f2137a1531a528e03392045e017b4c723d",
+          "seed_hash": "fda789ba95a57d2cac535e9926c688576ad7ab29204f2615c7cbdbdfc36d2f12",
           "title": "Saturday: the empty circuit"
         },
         "id": "seed:chapter:saturday-the-empty-circuit",

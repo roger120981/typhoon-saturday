@@ -205,6 +205,7 @@ export async function start(doc = document) {
     sheet: doc.querySelector("[data-chart-sheet]"),
     notes: doc.querySelector("[data-chart-notes]"),
     margin: doc.querySelector("[data-chart-margin]"),
+    ringNote: doc.querySelector("[data-rings-note]"),
   };
   const windowNode = doc.querySelector(".chart__window");
   const sections = [...doc.querySelectorAll("[data-section]")].map((node) => ({
@@ -296,6 +297,17 @@ export async function start(doc = document) {
     padding: layout.padding.narrow?.[id] ?? (id === "cover" ? layout.padding.cover : layout.padding.chapter),
   });
 
+  // On a phone the chapter's notes cross the chart: what they cover of it,
+  // on the sheet, for the chart's own notes to keep clear of.
+  const covered = () => {
+    if (wide.matches || !place) return [];
+    const { left, top } = layout.offset;
+    return [...sections[place.index].node.querySelectorAll(".note")]
+      .map((node) => node.getBoundingClientRect())
+      .filter((rect) => rect.bottom > top && rect.top < top + layout.frame.height)
+      .map((rect) => ({ left: rect.left - left, right: rect.right - left, top: rect.top - top, bottom: rect.bottom - top }));
+  };
+
   // Whether a point of the sheet lies over water, for a label's knockout.
   const isWater = ({ x, y }) => map.queryRenderedFeatures([x, y], { layers: ["water"] }).length > 0;
 
@@ -314,6 +326,8 @@ export async function start(doc = document) {
       project,
       isWater,
       frame: layout.frame,
+      band: frameFor(place?.id ?? "cover").padding,
+      covered: state.ringNote ? covered() : [],
       zoom: map.getZoom(),
       units: units.current(),
       reducedMotion: reduced.matches,

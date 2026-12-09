@@ -17,8 +17,38 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
              %{kind: :figure, value: "88.5", unit: "mm", us: "3.48 in"},
              %{kind: :text},
              %{kind: :figure, value: "18.5", unit: "m/s"},
+             %{kind: :text},
+             %{kind: :figure, value: "8.3", unit: "m/s", us: "19\u00a0mph"},
              %{kind: :text}
            ] = yokkaichi
+  end
+
+  test "says in chapter 3 that the wind rings are an estimate, not winds measured",
+       %{view: view} do
+    saturday = chapter(view, "saturday-the-empty-circuit")
+    [%{kind: :note, segments: yokkaichi} | _] = saturday.blocks
+
+    assert Enum.map_join(yokkaichi, & &1.text) =~
+             "The rings on the chart are the Joint Typhoon Warning Center's estimate of the farthest reach " <>
+               "of 34-, 50- and 64-knot one-minute winds in each quarter of the storm, not winds measured at any place; " <>
+               "at Yokkaichi the strongest 10-minute mean wind was 8.3 m/s."
+  end
+
+  test "notes on the legend what the wind rings are, against the winds measured near the circuit",
+       %{view: view} do
+    note = view.rings_note
+
+    assert Enum.map_join(note, & &1.text) =~
+             "JTWC's estimate of the farthest reach of 34-, 50- and 64-knot one-minute winds in each quarter of the storm, not winds measured at any place."
+
+    assert Enum.map_join(note, & &1.text) =~ "At Yokkaichi, near the circuit,"
+    assert %{us: "19\u00a0mph"} = Enum.find(note, &(&1[:value] == "8.3"))
+    assert %{us: "41\u00a0mph"} = Enum.find(note, &(&1[:value] == "18.5"))
+  end
+
+  test "letters every chapter heading in ink: no chapter carries its own colour",
+       %{view: view} do
+    for chapter <- view.chapters, do: refute(Map.has_key?(chapter, :style), chapter.id)
   end
 
   test "gives each chapter its camera as JSON for the browser", %{view: view} do
@@ -103,6 +133,7 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
       assert lap.notice == "Illustrative reconstruction, not official telemetry"
       assert text(lap.title) =~ "1:27.064"
       assert text(lap.title) =~ "slowest at 81.5 km/h"
+      assert text(lap.title) =~ ~r/2\.75 km into the lap\z/
       assert text(lap.summary) =~ "5.8 km"
     end
 

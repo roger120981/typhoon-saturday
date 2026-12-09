@@ -97,7 +97,8 @@ function createApproach(layer, { from, to, time }) {
 // The places of chapter 4, by their id in the `places` layer. Hakone's
 // figure is its Saturday total in the hakone_rain_10min series.
 const STRUCK = {
-  landfall_izu: { mark: "square", warning: true, name: () => "Landfall, about 19:00 JST" },
+  // (Its time already says "about": its label does not hedge twice.)
+  landfall_izu: { mark: "square", warning: true, hedged: true, name: () => "Landfall, about 19:00 JST" },
   hakone_station: { mark: "dot", name: (units) => `Hakone, ${display(figure("922.5", "mm"), units)} on Saturday` },
   tategahana_gauge: { mark: "triangle", name: () => "Tategahana gauge" },
   hoyasu_levee_breach: { mark: "breach", warning: true, name: () => "Levee breach, Hoyasu" },
@@ -123,7 +124,7 @@ const BESIDE = [
 export function struckName(id, approximate, units) {
   const spec = STRUCK[id];
   if (!spec) return null;
-  return spec.name(units) + (approximate ? " (approx.)" : "");
+  return spec.name(units) + (approximate && !spec.hedged ? " (approx.)" : "");
 }
 
 // About how wide a letter of the 11.5px lettering is.
