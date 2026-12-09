@@ -151,12 +151,78 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     end
   end
 
+  describe "the records" do
+    test "pins each chapter's records in a stage, a figure for each", %{html: html} do
+      saturday = section(html, ~s(data-stage="saturday-the-empty-circuit-records"))
+
+      assert saturday =~ ~s(data-from="2019-10-11T15:00:00Z")
+      assert saturday =~ ~s(data-to="2019-10-12T15:00:00Z")
+
+      for id <- ~w(rain pressure wind) do
+        record = section(html, ~s(data-record="#{id}"))
+        assert html =~ ~r{<figure[^>]*data-record="#{id}"}
+        assert record =~ ~r{<figcaption[^>]*>.*<p class="record__title"}s
+        assert record =~ ~r{<p class="record__source">Source: }
+        assert record =~ ~r{<p class="record__alt">}
+        assert record =~ ~r{<svg class="record__plot"[^>]*aria-hidden="true"}
+      end
+    end
+
+    test "titles each record with its finding, in the reader's units", %{html: html} do
+      rain = section(html, ~s(data-record="rain"))
+
+      assert rain =~ "Hakone had ten times the rain that fell near the circuit"
+      assert rain =~ ~s(<data class="fig" value="922.5" data-unit="mm">)
+
+      assert section(html, ~s(data-record="pressure")) =~
+               ~s(<data class="fig" value="982.8" data-unit="hPa">)
+    end
+
+    test "gives the Tategahana readings as a table", %{html: html} do
+      river = section(html, ~s(data-record="tategahana"))
+
+      assert river =~ ~r{<table class="visually-hidden">}
+      assert length(Regex.scan(~r{<tr>}, river)) == 7
+      assert river =~ "Sun 13 Oct, 03:20"
+      assert river =~ ~s(data-planned="10.75")
+    end
+
+    test "labels the lap a reconstruction and offers to play it", %{html: html} do
+      lap = section(html, ~s(data-stage="sunday-10-am-records"))
+
+      assert lap =~ "Illustrative reconstruction, not official telemetry"
+      assert lap =~ "1:27.064"
+      assert lap =~ ~r{<button[^>]*class="play"[^>]*data-lap-play[^>]*aria-pressed="false"}
+      assert lap =~ "Play lap"
+    end
+
+    test "sets the timeline as a list, each event with its date, rating and text", %{html: html} do
+      timeline = section(html, ~s(data-timeline=))
+      events = Regex.scan(~r{<li class="event[^"]*"}, timeline)
+
+      assert length(events) == 12
+      assert timeline =~ ~s(<time class="event__date" datetime="1958-09-26">26 Sep 1958</time>)
+      assert timeline =~ ~s(data-from="1959-12-01" data-to="1959-12-31")
+      assert timeline =~ "Disruption 4 of 5: a full day of track activity cancelled"
+
+      assert timeline =~
+               "The race is run in heavy rain and stopped after Jules Bianchi&#39;s accident. The FIA Accident Panel reported in December 2014."
+    end
+
+    test "marks each note for the runtime", %{html: html} do
+      assert section(html, ~s(id="where-the-storm-landed")) =~
+               ~r{<div class="note" data-mark="p2"}
+    end
+  end
+
   test "starts with no active chapter", %{html: html} do
     refute html =~ "aria-current"
   end
 
   test "stays light: the datasets are fetched separately, not inlined", %{html: html} do
-    assert byte_size(html) < 150_000
+    # The records' text alternatives are in the page, and in its state.
+    assert byte_size(html) < 200_000
+    assert byte_size(:zlib.gzip(html)) < 40_000
     refute html =~ "suzuka_lap_trace\":{"
     refute html =~ ~r/cms_[0-9a-f]{8}/
   end

@@ -116,7 +116,7 @@
         "The reason for caution lay to the east."
       ],
       "accent": "#35597d",
-      "camera": {"center": [137.6, 34.2], "zoom": 6.4, "pitch": 20, "bearing": 0, "duration_ms": 3500, "mode": "ease"},
+      "camera": {"center": [137.75, 34.45], "zoom": 7.35, "pitch": 0, "bearing": 0, "duration_ms": 3500, "mode": "ease"},
       "narration": "03.mp3",
       "storm_tracks": ["hagibis_track_jtwc"],
       "series": ["yokkaichi_rain_10min", "yokkaichi_wind_gust", "yokkaichi_wind_mean", "yokkaichi_pressure_sea_level"],

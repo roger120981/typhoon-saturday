@@ -75,3 +75,67 @@ test("with reduced motion, each chapter shows its finished drawing", () => {
   assert.equal(chartState("friday-the-call", 0.2, { finished: true }).circuit, 0);
   assert.equal(chartState("friday-the-call", 0.55, { finished: true }).circuit, 1);
 });
+
+// Chapters 3 to 5 run their time over stretches the runtime measures: where
+// a note or a pinned record passes the reading line.
+const marks = { p2: 0.25, p3: 0.85, "stage:start": 0.4, "stage:end": 0.7 };
+
+test("chapter 3 brings the storm up to Saturday, then runs Saturday over its records", () => {
+  const start = chartState("saturday-the-empty-circuit", 0, { marks });
+  const records = chartState("saturday-the-empty-circuit", 0.4, { marks });
+  const midday = chartState("saturday-the-empty-circuit", 0.55, { marks });
+  const end = chartState("saturday-the-empty-circuit", 0.7, { marks });
+
+  assert.equal(start.time, at("2019-10-11T03:00:00Z")); // Fri 12:00 JST
+  assert.equal(records.time, at("2019-10-11T15:00:00Z")); // Sat 00:00 JST
+  assert.equal(midday.time, at("2019-10-12T03:00:00Z")); // Sat 12:00 JST
+  assert.equal(end.time, at("2019-10-12T15:00:00Z")); // Sun 00:00 JST
+  assert.equal(chartState("saturday-the-empty-circuit", 1, { marks }).time, end.time);
+  assert.equal(start.approach, true);
+  assert.equal(start.readout, true);
+});
+
+test("without measured marks, a chapter's stretches fall back to its own defaults", () => {
+  const times = [0, 0.2, 0.4, 0.6, 0.8, 1].map((p) => chartState("saturday-the-empty-circuit", p).time);
+
+  assert.deepEqual([...times].sort((a, b) => a - b), times);
+  assert.equal(times.at(-1), at("2019-10-12T15:00:00Z"));
+});
+
+test("chapter 4 frames the landfall, then the Chikuma while its record runs the night", () => {
+  const lead = chartState("where-the-storm-landed", 0.1, { marks });
+  const chikuma = chartState("where-the-storm-landed", 0.3, { marks });
+  const record = chartState("where-the-storm-landed", 0.7, { marks });
+
+  assert.equal(lead.camera, "content");
+  assert.equal(lead.places, true);
+  assert.equal(lead.milestones, false);
+  assert.equal(lead.time, at("2019-10-12T15:00:00Z"));
+  assert.equal(chikuma.camera, "chikuma");
+  assert.equal(record.time, at("2019-10-12T20:00:00Z")); // Sun 05:00 JST
+  assert.equal(chartState("where-the-storm-landed", 1, { marks }).time, at("2019-10-13T00:00:00Z"));
+  assert.equal(chartState("saturday-the-empty-circuit", 0.5).places, false);
+});
+
+test("chapter 5 runs the reconstructed lap over its pinned record", () => {
+  const before = chartState("sunday-10-am", 0.2, { marks });
+  const half = chartState("sunday-10-am", 0.55, { marks });
+  const after = chartState("sunday-10-am", 0.9, { marks });
+
+  assert.equal(before.lap, 0);
+  assert.ok(Math.abs(half.lap - 0.5) < 1e-9);
+  assert.equal(after.lap, 1);
+  assert.equal(half.circuit, 1);
+  assert.equal(half.rings, false);
+  assert.equal(half.readout, false);
+  assert.equal(chartState("friday-the-call", 0.5).lap, null);
+});
+
+test("with reduced motion, records are complete and the lap stands finished", () => {
+  assert.equal(
+    chartState("saturday-the-empty-circuit", 0.05, { finished: true, marks }).time,
+    at("2019-10-12T15:00:00Z"),
+  );
+  assert.equal(chartState("where-the-storm-landed", 0.05, { finished: true, marks }).time, at("2019-10-13T00:00:00Z"));
+  assert.equal(chartState("sunday-10-am", 0.1, { finished: true, marks }).lap, 1);
+});

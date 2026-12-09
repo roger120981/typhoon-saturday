@@ -10,7 +10,7 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
 
   test "splits each paragraph into text and figures", %{view: view} do
     [_first, _second, saturday | _] = view.chapters
-    [_lead, yokkaichi | _] = saturday.lead ++ saturday.rest
+    [%{kind: :note, segments: yokkaichi} | _] = saturday.blocks
 
     assert [
              %{kind: :text},
@@ -49,4 +49,90 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
              {"Sun 13", false}
            ]
   end
+
+  describe "the chapters' records" do
+    test "chapter 3 pins Saturday's three instrument records after its second paragraph",
+         %{view: view} do
+      saturday = chapter(view, "saturday-the-empty-circuit")
+
+      assert [%{kind: :note, mark: "p2"}, %{kind: :stage} = stage, %{kind: :note, mark: "p3"}] =
+               saturday.blocks
+
+      assert Enum.map(stage.records, & &1.id) == ["rain", "pressure", "wind"]
+      assert stage.from == "2019-10-11T15:00:00Z"
+      assert stage.to == "2019-10-12T15:00:00Z"
+    end
+
+    test "states each record's finding in its title, from the data", %{view: view} do
+      %{records: [rain, pressure, wind]} = stage(view, "saturday-the-empty-circuit")
+
+      assert text(rain.title) =~ "Hakone had ten times the rain"
+      assert figures(rain.summary) == [{"88.5", "mm"}, {"922.5", "mm"}]
+      assert text(pressure.title) =~ "982.8 hPa"
+      assert text(pressure.title) =~ "18:50"
+      assert text(wind.title) =~ "18.5 m/s"
+      assert text(wind.title) =~ "22:00"
+      assert text(wind.summary) =~ "8.3 m/s"
+    end
+
+    test "gives every record a source line", %{view: view} do
+      for id <- ~w(saturday-the-empty-circuit where-the-storm-landed sunday-10-am),
+          record <- stage(view, id).records do
+        assert record.source =~ "Source:" or record.source =~ "Reconstruction:", record.id
+      end
+    end
+
+    test "chapter 4 pins the Tategahana record, its readings as a table", %{view: view} do
+      %{records: [river]} = stage(view, "where-the-storm-landed")
+
+      assert river.id == "tategahana"
+      assert text(river.title) =~ "12.46 m"
+      assert length(river.table) == 6
+
+      assert %{time: "Sun 13 Oct, 03:20", level: [%{kind: :figure, value: "12.46"}]} =
+               Enum.at(river.table, 4)
+
+      assert text(river.summary) =~ "10.75 m"
+      assert text(river.summary) =~ "sparse"
+    end
+
+    test "chapter 5 pins the reconstructed lap, labelled as such, with its time", %{view: view} do
+      %{records: [lap], play: true} = stage(view, "sunday-10-am")
+
+      assert lap.id == "lap"
+      assert lap.notice == "Illustrative reconstruction, not official telemetry"
+      assert text(lap.title) =~ "1:27.064"
+      assert text(lap.summary) =~ "5.8 km"
+    end
+
+    test "chapter 6 closes on the timeline, each date at the precision it is known",
+         %{view: view} do
+      %{blocks: blocks} = chapter(view, "it-had-happened-before")
+      assert %{kind: :timeline} = timeline = List.last(blocks)
+
+      assert length(timeline.events) == 12
+      assert hd(timeline.events).date == "26 Sep 1958"
+      assert Enum.find(timeline.events, &(&1.precision == "month")).date == "Dec 1959"
+      assert Enum.find(timeline.events, &(&1.precision == "year")).date == "1962"
+      assert List.last(timeline.events).date == "7 Apr 2024"
+      assert text(timeline.title) =~ "2004 and 2019"
+
+      bianchi = Enum.find(timeline.events, &(&1.key == "race_2014_heavy_rain"))
+
+      assert bianchi.text ==
+               "The race is run in heavy rain and stopped after Jules Bianchi's accident. The FIA Accident Panel reported in December 2014."
+
+      assert bianchi.rating == 3
+    end
+  end
+
+  defp chapter(view, id), do: Enum.find(view.chapters, &(&1.id == id))
+
+  defp stage(view, id),
+    do: view |> chapter(id) |> Map.fetch!(:blocks) |> Enum.find(&(&1.kind == :stage))
+
+  defp text(segments), do: Enum.map_join(segments, & &1.text)
+
+  defp figures(segments),
+    do: for(%{kind: :figure, value: value, unit: unit} <- segments, do: {value, unit})
 end

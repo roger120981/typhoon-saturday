@@ -151,10 +151,71 @@ defmodule TyphoonSaturdayWeb.StoryPage do
               <p class="copy">{%for s <- segments}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
             {/for}
           </div>
-          {%for segments <- chapter.rest}
-            <div class="note">
-              <p class="copy">{%for s <- segments}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
-            </div>
+          {%for block <- chapter.blocks}
+            {%if block.kind == :note}
+              <div class="note" data-mark={block.mark}>
+                <p class="copy">{%for s <- block.segments}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+              </div>
+            {/if}
+            {%if block.kind == :stage}
+              <div class="stage" data-stage={block.id} data-from={block.from} data-to={block.to}>
+                <div class="stage__run" aria-hidden="true"></div>
+                <div class="note note--records" data-stage-note="note">
+                  {%for record <- block.records}
+                    <figure class={"record record--" <> record.id} data-record={record.id} data-planned={record[:planned]}>
+                      <figcaption class="record__caption">
+                        <p class="record__title">{%for s <- record.title}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+                        {%if record.notice}
+                          <p class="record__notice">{record.notice}</p>
+                        {/if}
+                      </figcaption>
+                      <svg class="record__plot" aria-hidden="true" focusable="false"></svg>
+                      {%if record[:lap_time]}
+                        <div class="record__controls">
+                          <button class="play" type="button" data-lap-play="play" aria-pressed="false"><svg class="icon icon--play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5 13 8l-8.5 5.5z" /></svg><svg class="icon icon--pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 3v10M11.5 3v10" /></svg><span>Play lap</span></button>
+                          <p class="record__clock"><span class="record__elapsed" data-lap-clock="clock">0:00.000</span><span class="record__of"> of </span>{record.lap_time}</p>
+                        </div>
+                      {/if}
+                      <p class="record__source">{record.source}</p>
+                      <p class="record__alt">{%for s <- record.summary}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+                      {%if record.table}
+                        <table class="visually-hidden">
+                          <tr><th scope="col">Time (JST)</th><th scope="col">Level</th></tr>
+                          {%for row <- record.table}
+                            <tr><td>{row.time}</td><td>{%for s <- row.level}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</td></tr>
+                          {/for}
+                        </table>
+                      {/if}
+                    </figure>
+                  {/for}
+                </div>
+              </div>
+            {/if}
+            {%if block.kind == :timeline}
+              <figure class="note timeline" data-timeline={block.id} data-first={block.first} data-last={block.last}>
+                <figcaption class="record__caption">
+                  <p class="record__title">{%for s <- block.title}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+                </figcaption>
+                <div class="timeline__body">
+                  <svg class="timeline__axis" aria-hidden="true" focusable="false"></svg>
+                  <ol class="timeline__events">
+                    {%for event <- block.events}
+                      <li class={"event event--" <> event.precision} data-from={event.from} data-to={event.to}>
+                        <time class="event__date" datetime={event.datetime}>{event.date}</time>
+                        {%if event.check}
+                          <span class="event__check">{event.check}</span>
+                        {/if}
+                        <span class="event__title">{event.title}</span>
+                        <span class="event__text">{event.text}</span>
+                        <span class="event__rating"><span class="rating" style={event.rating_style} aria-hidden="true"><span class="rating__value"></span></span><span class="rating__number" aria-hidden="true">{event.rating}</span><span class="visually-hidden">{event.rating_text}</span></span>
+                      </li>
+                    {/for}
+                  </ol>
+                </div>
+                <p class="timeline__scale">Disruption to the race weekend:{%for step <- block.scale} <span class="timeline__step"><b>{step.value}</b> {step.meaning}</span>{/for}</p>
+                <p class="record__source">{block.source}</p>
+              </figure>
+            {/if}
           {/for}
           {%if chapter.narration}
             <details class="note transcript" data-transcript={chapter.id}>

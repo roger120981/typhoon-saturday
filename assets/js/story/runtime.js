@@ -5,21 +5,30 @@
 // page again. One animation frame per change of scroll position reads
 // `scrollY` (sections are measured on resize only), works out the chart's
 // state for that point of the story (`plan.js`), moves the camera when the
-// state asks for another one and redraws the chart. The map's own `move`
+// state asks for another one and redraws the chart and the records pinned
+// in the chapters' stages. The map's own `move`
 // events redraw it too, in the map's frame, so the drawings stay pinned to
 // it while the camera moves. The page's `:enter_chapter` action is
 // dispatched only when the chapter changes.
 //
 // Extension points: a chapter's chart time, camera stages and drawing
 // progress live in `plan.js`; a new drawing is a `create…({sheet, …})` with
-// a `draw(state, env)`, added to `layers` below.
+// a `draw(state, env)`, added to `layers` below; a new record is an entry
+// in `../figures/records.js`.
+//
+// The plan's marks are measured here with the sections: where each
+// chapter's notes (`data-mark`) reach the reading line, and the stretch over
+// which its stage's note (`data-stage`) stays pinned, as progress through
+// the chapter.
 
 import { createDirector } from "../chart/director.js";
 import { createGraticule } from "../chart/graticule_layer.js";
+import { createPlaces } from "../chart/places.js";
 import { createStorm } from "../chart/storm.js";
 import { createSuzuka } from "../chart/suzuka.js";
 import { parseTrack } from "../chart/track.js";
 import { svg } from "../chart/svg.js";
+import { createRecords } from "../figures/records.js";
 import { createNarration } from "../narration/player.js";
 import { createUnitsSwitch } from "../units_switch.js";
 import { createDayscale } from "./dayscale.js";
@@ -61,12 +70,20 @@ function hatching(sheet) {
 }
 
 async function layersFor(chart) {
-  const [track, circuit, places] = await Promise.allSettled([
+  const [track, circuit, places, approach] = await Promise.allSettled([
     dataset("hagibis_track_jtwc"),
     dataset("suzuka_circuit"),
     dataset("places"),
+    dataset("closest_approach"),
   ]);
   const layers = [];
+
+  layers.push(
+    createPlaces({
+      sheet: chart.sheet,
+      approach: approach.status === "fulfilled" ? approach.value.geojson : null,
+    }),
+  );
 
   if (track.status === "fulfilled") {
     layers.push(
@@ -96,6 +113,32 @@ async function layersFor(chart) {
   }
 
   return layers;
+}
+
+// Where the chapter's marks fall, as progress through it (`plan.js`): each
+// note's top at the reading line, and the stretch its stage's note stays
+// pinned at the foot of the screen (`position: sticky`) while the stage's
+// run scrolls past.
+function marksOf(node, top, height, viewport) {
+  const progress = (y) => (y + viewport * READING_LINE - top) / height;
+  const marks = {};
+
+  for (const note of node.querySelectorAll("[data-mark]")) {
+    marks[note.dataset.mark] = (note.getBoundingClientRect().top + window.scrollY - top) / height;
+  }
+
+  const stage = node.querySelector("[data-stage]");
+  const note = stage?.querySelector("[data-stage-note]");
+  if (stage && note) {
+    const stageTop = stage.getBoundingClientRect().top + window.scrollY;
+    const run = stage.querySelector(".stage__run").getBoundingClientRect().height;
+    const inset = parseFloat(getComputedStyle(note).bottom) || 0;
+    const pinned = stageTop + note.getBoundingClientRect().height + inset - viewport;
+    marks["stage:start"] = progress(pinned);
+    marks["stage:end"] = progress(pinned + run);
+  }
+
+  return marks;
 }
 
 export async function start(doc = document) {
@@ -149,7 +192,8 @@ export async function start(doc = document) {
       },
       sections: sections.map(({ id, node }) => {
         const rect = node.getBoundingClientRect();
-        return { id, top: rect.top + scrollY, height: rect.height };
+        const top = rect.top + scrollY;
+        return { id, top, height: rect.height, marks: marksOf(node, top, rect.height, window.innerHeight) };
       }),
     };
   }
@@ -158,6 +202,9 @@ export async function start(doc = document) {
     ...layout.frame,
     padding: id === "cover" ? layout.padding.cover : layout.padding.chapter,
   });
+
+  // Whether a point of the sheet lies over water, for a label's knockout.
+  const isWater = ({ x, y }) => map.queryRenderedFeatures([x, y], { layers: ["water"] }).length > 0;
 
   const project = ([lng, lat]) => {
     const point = map.project([lng, lat]);
@@ -168,7 +215,14 @@ export async function start(doc = document) {
   // and after each change of scroll position.
   function draw() {
     if (!state) return;
-    const env = { project, frame: layout.frame, zoom: map.getZoom(), units: units.current(), reducedMotion: reduced.matches };
+    const env = {
+      project,
+      isWater,
+      frame: layout.frame,
+      zoom: map.getZoom(),
+      units: units.current(),
+      reducedMotion: reduced.matches,
+    };
     for (const layer of layers) layer.draw(state, env);
     graticule.update(layout);
   }
@@ -178,7 +232,8 @@ export async function start(doc = document) {
     place = locate(layout.sections, window.scrollY + layout.viewport * READING_LINE);
     if (!place) return;
 
-    state = chartState(place.id, place.progress, { finished: reduced.matches });
+    const marks = layout.sections[place.index].marks;
+    state = chartState(place.id, place.progress, { finished: reduced.matches, marks });
 
     if (place.id !== chapterId) {
       chapterId = place.id;
@@ -213,6 +268,11 @@ export async function start(doc = document) {
   update();
 
   layers = await layersFor(chart);
+  draw();
+
+  // The records come after the chart, and draw on with it.
+  layers.push(await createRecords({ root: doc, dataset }));
+  measure();
   draw();
 
   map.on("move", draw);

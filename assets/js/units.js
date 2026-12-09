@@ -44,6 +44,13 @@ const MAX_SIGNIFICANT = 3;
 
 export const SYSTEMS = ["us", "metric"];
 
+// The US customary unit a measured unit is read in.
+export function usUnit(name) {
+  const found = US[name];
+  if (!found) throw new Error(`unknown unit ${JSON.stringify(name)}`);
+  return found;
+}
+
 function unit(name) {
   const found = UNITS[name];
   if (!found) throw new Error(`unknown unit ${JSON.stringify(name)}`);

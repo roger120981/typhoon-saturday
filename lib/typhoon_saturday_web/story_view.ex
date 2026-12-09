@@ -14,8 +14,10 @@ defmodule TyphoonSaturdayWeb.StoryView do
   with Saturday struck.
   """
 
+  alias TyphoonSaturday.Content
   alias TyphoonSaturday.Content.Story
   alias TyphoonSaturday.Units.Copy
+  alias TyphoonSaturdayWeb.Records
 
   @cover_camera %{
     "center" => [139.4, 27.6],
@@ -36,9 +38,12 @@ defmodule TyphoonSaturdayWeb.StoryView do
   @doc "The camera the chart opens on, as a chapter's camera is written."
   def cover_camera, do: @cover_camera
 
-  @doc "Everything the template iterates over."
-  @spec build(Story.t()) :: map()
-  def build(%Story{} = story) do
+  @doc """
+  Everything the template iterates over. `fetch` returns a dataset's
+  decoded value by key, or nil; by default it reads `TyphoonSaturday.Content`.
+  """
+  @spec build(Story.t(), (String.t() -> map() | nil)) :: map()
+  def build(%Story{} = story, fetch \\ &dataset/1) do
     %{
       cover: %{
         title: story.title,
@@ -47,14 +52,14 @@ defmodule TyphoonSaturdayWeb.StoryView do
         notice: story.notices |> List.first() |> segments(),
         camera: Jason.encode!(@cover_camera)
       },
-      chapters: Enum.map(story.chapters, &chapter/1),
+      chapters: Enum.map(story.chapters, &chapter(&1, fetch)),
       notices: Enum.map(story.notices, &segments/1),
       credits: story.credits,
       days: for({label, date, struck} <- @days, do: %{label: label, date: date, struck: struck})
     }
   end
 
-  defp chapter(chapter) do
+  defp chapter(chapter, fetch) do
     [lead | rest] = Enum.map(chapter.paragraphs, &segments/1)
 
     %{
@@ -64,9 +69,16 @@ defmodule TyphoonSaturdayWeb.StoryView do
       style: "--accent: #{chapter.accent}",
       camera: Jason.encode!(chapter.camera),
       lead: [lead],
-      rest: rest,
+      blocks: Records.blocks(chapter.id, rest, fetch),
       narration: narration(chapter.narration)
     }
+  end
+
+  defp dataset(key) do
+    case Content.dataset(key) do
+      {:ok, dataset} -> Jason.decode!(dataset.body)
+      :error -> nil
+    end
   end
 
   defp narration(nil), do: nil

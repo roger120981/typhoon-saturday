@@ -1,0 +1,316 @@
+// The instrument records printed in the chapters' stages: Saturday's rain,
+// pressure and wind at Yokkaichi (with Hakone's rain on the same scale) and
+// the Chikuma's stated levels at Tategahana. Each is a plot on its
+// figure's SVG; the figure's caption and text alternative are the page's.
+//
+// A record is inked up to the chart's time, as a pen would have drawn it:
+// the line, the value reached so far at its head, the hairline of the
+// chart's time, and the extremes once the chart has reached them. With
+// reduced motion the plan sets the chart's time to the record's end, so it
+// stands complete. Values and ticks read in the reader's units.
+
+import { display, figure } from "../units.js";
+import { pathOf, set, show, svg, text } from "../chart/svg.js";
+import { createPlot, linear } from "./plot.js";
+import { axisTicks, cumulative, extreme, parseSeries, reached, upTo } from "./series.js";
+
+const HOUR = 3_600_000;
+const JST = 9 * HOUR;
+
+const pad = (n) => String(n).padStart(2, "0");
+const hourOf = (t) => new Date(t + JST).getUTCHours();
+const clock = (t) => {
+  const date = new Date(t + JST);
+  return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+};
+
+const shown = (value, unit, units) => display(figure(value.toFixed(unit === "m" ? 2 : 1), unit), units);
+
+// Hour ticks every `step` hours across the window; midnight names its day.
+function timeTicks([from, to], step, x) {
+  const ticks = [];
+  const first = Math.ceil((from + JST) / (step * HOUR)) * step * HOUR - JST;
+  for (let t = first; t <= to; t += step * HOUR) {
+    const hour = hourOf(t);
+    const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(t + JST).getUTCDay()];
+    // The midnight that ends the window is its day's 24:00.
+    const label = hour !== 0 || t === from ? `${pad(hour)}:00` : t === to ? "24:00" : `${day} 00:00`;
+    ticks.push({ at: x(t), label });
+  }
+  return ticks;
+}
+
+// A label on the sheet: one or two lines of lettering on a paper knockout.
+function lettering(parent, className) {
+  const group = svg("g", { class: `rec-label ${className}` }, parent);
+  const first = svg("text", {}, group);
+  const second = svg("text", { dy: "1.2em" }, group);
+  return {
+    group,
+    place(x, y, lines, anchor = "end") {
+      show(group, true);
+      set(group, { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
+      for (const node of [first, second]) set(node, { "text-anchor": anchor, x: 0 });
+      text(first, lines[0] ?? "");
+      text(second, lines[1] ?? "");
+    },
+    hide() {
+      show(group, false);
+    },
+  };
+}
+
+// One line of a record: its points, a class, and its label at the head.
+function trace(plot, className, labelClass) {
+  const path = svg("path", { class: className }, plot.layer);
+  const head = svg("circle", { class: `rec-head ${className}`, r: 2.25 }, plot.layer);
+  const label = lettering(plot.layer, labelClass);
+  return { path, head, label };
+}
+
+// The records' common frame: a window of time, a value domain, a plot.
+function timeRecord(node, { window, step, unit, domain, count = 4, gutter = 0 }) {
+  const plot = createPlot(node, { margin: gutter ? { right: gutter } : {} });
+  let x = null;
+  let y = null;
+  let rulesKey = "";
+
+  return {
+    plot,
+    scales: () => ({ x, y }),
+    // Rules the plot again when its size or the reader's units change.
+    layout(units) {
+      const resized = plot.measure();
+      const key = `${plot.width}x${plot.height}|${units}`;
+      if (!resized && key === rulesKey) return false;
+      rulesKey = key;
+      x = linear(window, [plot.left(), plot.right()]);
+      y = linear(domain, [plot.bottom(), plot.top()]);
+      // A short plot takes fewer ticks, a line of lettering apart at least.
+      const fits = Math.max(2, Math.min(count, Math.floor((plot.bottom() - plot.top()) / 16)));
+      const ticks = axisTicks(domain, unit, units, { count: fits }).map(({ value, label }) => ({ at: y(value), label }));
+      plot.rule(ticks, timeTicks(window, step, x), { yUnit: ticks.length ? unitLabel(unit, units) : "" });
+      return true;
+    },
+    cursor(time) {
+      plot.cursor(time > window[0] && time < window[1] ? x(time) : null);
+    },
+  };
+}
+
+const unitLabel = (unit, units) => (units === "us" ? { mm: "in", hPa: "inHg", "m/s": "mph", m: "ft" }[unit] : unit);
+
+// The line's head, with its label above it and to its left: two lines where
+// there is room above the head, else one. A record's lines only rise to
+// their heads (rain adds up), so above and to the left of a head is clear.
+function placeHead(plot, line, points, [name, value]) {
+  const last = points.at(-1);
+  show(line.head, Boolean(last));
+  if (!last) {
+    line.label.hide();
+    return;
+  }
+  const [hx, hy] = last;
+  set(line.head, { cx: hx.toFixed(1), cy: hy.toFixed(1) });
+  const x = Math.min(Math.max(plot.left() + 150, hx - 5), plot.right());
+  if (hy - 22 >= plot.top()) line.label.place(x, hy - 20, [name, value]);
+  else line.label.place(x, hy - 6, [`${name} ${value}`]);
+}
+
+// Names in the plot's right-hand gutter, level with where each line ends,
+// kept a line apart.
+function gutterLabels(plot, entries) {
+  const sorted = [...entries].sort((a, b) => a.y - b.y);
+  let previous = -Infinity;
+  for (const entry of sorted) {
+    const y = Math.max(entry.y + 3.5, previous + 12);
+    previous = y;
+    entry.label.place(plot.right() + 5, y, [entry.text], "start");
+  }
+}
+
+// -- Saturday's rain: Yokkaichi, near the circuit, and Hakone, on one scale --
+
+function rainRecord(node, window, data) {
+  const yokkaichi = cumulative(parseSeries(data.yokkaichi_rain_10min.series).points, ...window);
+  const hakone = cumulative(parseSeries(data.hakone_rain_10min.series).points, ...window);
+  const top = Math.max(...hakone.map(({ v }) => v), ...yokkaichi.map(({ v }) => v));
+  const frame = timeRecord(node, { window, step: 6, unit: "mm", domain: [0, top * 1.22], count: 4 });
+  const far = trace(frame.plot, "rec-pencil", "rec-label--pencil");
+  const near = trace(frame.plot, "rec-ink", "rec-label--ink");
+
+  return {
+    draw(state, { units }) {
+      frame.layout(units);
+      const { x, y } = frame.scales();
+      const time = state.time;
+      const line = (points) => upTo(points, time).map(({ t, v }) => [x(t), y(v)]);
+      const value = (points) => reached(points, time).at(-1)?.v ?? 0;
+
+      const hakonePoints = line(hakone);
+      set(far.path, { d: pathOf(hakonePoints) });
+      placeHead(frame.plot, far, hakonePoints, ["Hakone", shown(value(hakone), "mm", units)]);
+
+      const nearPoints = line(yokkaichi);
+      set(near.path, { d: pathOf(nearPoints) });
+      placeHead(frame.plot, near, nearPoints, ["Yokkaichi, near the circuit", shown(value(yokkaichi), "mm", units)]);
+
+      frame.cursor(time);
+    },
+  };
+}
+
+// -- Pressure at Yokkaichi, its lowest marked once reached ------------------
+
+function pressureRecord(node, window, data) {
+  const points = parseSeries(data.yokkaichi_pressure_sea_level.series).points.filter(
+    ({ t }) => t > window[0] && t <= window[1],
+  );
+  const low = extreme(points, "min");
+  const high = extreme(points, "max");
+  const span = high.v - low.v;
+  const frame = timeRecord(node, {
+    window,
+    step: 6,
+    unit: "hPa",
+    domain: [low.v - span * 0.85, high.v + span * 0.1],
+    count: 3,
+  });
+  const line = trace(frame.plot, "rec-ink", "rec-label--ink");
+  const mark = svg("circle", { class: "rec-extreme", r: 3.5 }, frame.plot.layer);
+  const markLabel = lettering(frame.plot.layer, "rec-label--ink");
+
+  return {
+    draw(state, { units }) {
+      frame.layout(units);
+      const { x, y } = frame.scales();
+      const shownPoints = upTo(points, state.time).map(({ t, v }) => [x(t), y(v)]);
+      set(line.path, { d: pathOf(shownPoints) });
+      show(line.head, shownPoints.length > 0);
+      if (shownPoints.length) set(line.head, { cx: shownPoints.at(-1)[0].toFixed(1), cy: shownPoints.at(-1)[1].toFixed(1) });
+      line.label.hide();
+
+      // Nothing of the record lies below its lowest point: the label goes
+      // there, ending under it.
+      const lowReached = state.time >= low.t;
+      show(mark, lowReached);
+      if (lowReached) {
+        const [mx, my] = [x(low.t), y(low.v)];
+        set(mark, { cx: mx.toFixed(1), cy: my.toFixed(1) });
+        const below = Math.min(my + 13, frame.plot.bottom() - 4);
+        markLabel.place(Math.max(frame.plot.left() + 90, mx + 4), below, [`Lowest, ${clock(low.t)}`]);
+      } else {
+        markLabel.hide();
+      }
+      frame.cursor(state.time);
+    },
+  };
+}
+
+// -- Wind at Yokkaichi: the gusts in ink, the 10-minute mean in pencil ------
+
+function windRecord(node, window, data) {
+  const inWindow = (series) => parseSeries(series).points.filter(({ t }) => t > window[0] && t <= window[1]);
+  const gust = inWindow(data.yokkaichi_wind_gust.series);
+  const mean = inWindow(data.yokkaichi_wind_mean.series);
+  const strongest = extreme(gust, "max");
+  const frame = timeRecord(node, {
+    window,
+    step: 6,
+    unit: "m/s",
+    domain: [0, strongest.v * 1.45],
+    count: 3,
+    gutter: 40,
+  });
+  const meanLine = trace(frame.plot, "rec-pencil", "rec-label--pencil");
+  const gustLine = trace(frame.plot, "rec-ink", "rec-label--ink");
+  const mark = svg("circle", { class: "rec-extreme", r: 3.5 }, frame.plot.layer);
+  const markLabel = lettering(frame.plot.layer, "rec-label--ink");
+
+  const head = (line, points) => {
+    show(line.head, points.length > 0);
+    if (points.length) set(line.head, { cx: points.at(-1)[0].toFixed(1), cy: points.at(-1)[1].toFixed(1) });
+  };
+
+  return {
+    draw(state, { units }) {
+      frame.layout(units);
+      const { x, y } = frame.scales();
+      const line = (points) => upTo(points, state.time).map(({ t, v }) => [x(t), y(v)]);
+
+      const meanPoints = line(mean);
+      const gustPoints = line(gust);
+      set(meanLine.path, { d: pathOf(meanPoints) });
+      set(gustLine.path, { d: pathOf(gustPoints) });
+      head(meanLine, meanPoints);
+      head(gustLine, gustPoints);
+
+      // Each line is named where it ends, in the gutter.
+      if (gustPoints.length) {
+        gutterLabels(frame.plot, [
+          { label: gustLine.label, text: "Gust", y: y(gust.at(-1).v) },
+          { label: meanLine.label, text: "Mean", y: y(mean.at(-1).v) },
+        ]);
+      } else {
+        gustLine.label.hide();
+        meanLine.label.hide();
+      }
+
+      // Nothing of the record lies above its highest point.
+      const reachedPeak = state.time >= strongest.t;
+      show(mark, reachedPeak);
+      if (reachedPeak) {
+        const [mx, my] = [x(strongest.t), y(strongest.v)];
+        set(mark, { cx: mx.toFixed(1), cy: my.toFixed(1) });
+        markLabel.place(mx - 6, my - 6, [`Strongest gust, ${clock(strongest.t)}`]);
+      } else {
+        markLabel.hide();
+      }
+      frame.cursor(state.time);
+    },
+  };
+}
+
+const RECORDS = {
+  rain: { draw: rainRecord, datasets: ["yokkaichi_rain_10min", "hakone_rain_10min"] },
+  pressure: { draw: pressureRecord, datasets: ["yokkaichi_pressure_sea_level"] },
+  wind: { draw: windRecord, datasets: ["yokkaichi_wind_mean", "yokkaichi_wind_gust"] },
+};
+
+// The records of every stage in `root`, as one layer of the chart; `dataset`
+// fetches a dataset by key. A record whose data does not come is left as
+// its caption and text, which say what it shows.
+export async function createRecords({ root, dataset }) {
+  const stages = [...root.querySelectorAll("[data-stage]")];
+  const wanted = new Set();
+  const figures = [];
+
+  for (const stage of stages) {
+    const window = [Date.parse(stage.dataset.from), Date.parse(stage.dataset.to)];
+    for (const node of stage.querySelectorAll("figure[data-record]")) {
+      const record = RECORDS[node.dataset.record];
+      if (!record) continue;
+      record.datasets.forEach((key) => wanted.add(key));
+      figures.push({ node, record, window });
+    }
+  }
+
+  const keys = [...wanted];
+  const results = await Promise.allSettled(keys.map((key) => dataset(key)));
+  const data = Object.fromEntries(
+    keys.flatMap((key, i) => (results[i].status === "fulfilled" ? [[key, results[i].value]] : [])),
+  );
+
+  const drawers = figures
+    .filter(({ record }) => record.datasets.every((key) => data[key]))
+    .map(({ node, record, window }) => {
+      node.classList.add("is-drawn");
+      return record.draw(node.querySelector(".record__plot"), window, data);
+    });
+
+  return {
+    draw(state, env) {
+      for (const drawer of drawers) drawer.draw(state, env);
+    },
+  };
+}
