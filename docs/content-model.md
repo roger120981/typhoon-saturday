@@ -50,7 +50,11 @@ Ratings 1 and 2 mean a minor schedule change and a delayed session; no event use
 - `narration`: the transcripts, by chapter.
 - `index`: every dataset with its URL and ETag, and each chapter's datasets, events and shots.
 
+Each chapter also carries its narration (recording URL and cues) for the transcript the page renders under the chapter. A recording is served by the app (`/audio/...`) or from an `https` URL, and its cues are in order without overlapping.
+
 Before content reaches the page, the mapper checks it. Keys must be slugs, accents `#rrggbb`, cameras in range (a move lasts at most 10 s), copy non-empty and within limits, and credit links `https`. One invalid value rejects the whole update, and the app keeps the content it already has.
+
+A chapter's camera is written for a chart 1000 by 760 pixels, the desktop screen less the text column. The browser fits it to the chart it has, zooming out on a phone, and keeps its center in the middle of what the text leaves visible. Its `mode` is honoured (`ease`, `fly`, `jump`), and every move is a cut for readers who prefer reduced motion.
 
 ## Loading it into the CMS
 

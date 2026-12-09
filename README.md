@@ -24,10 +24,13 @@ $ mix test.js                # the browser modules' tests, on Node's test runner
 
 How it fits together:
 
-- `app/pages/story_page.ex` is the only page. It server-renders the story's text, so it reads without JavaScript, over one sticky `HoloMap.Map`.
-- `assets/js/story_scroll.js` watches the chapters and dispatches the page's `enter_chapter` action only when the active chapter changes. The action marks the chapter and moves the camera through `HoloMap.API`.
+- `app/pages/story_page.ex` is the only page. It server-renders the story's text, so it reads without JavaScript: every figure, the transcripts, the notices and the sources, over one sticky `HoloMap.Map` that is marked decorative for assistive technology. `TyphoonSaturdayWeb.StoryView` prepares what the template shows, since Hologram renders the template again in the browser.
+- The page is set as a printed weather chart: chart paper, one blue ink, front red only for warnings, landfall, the breach and deaths, and pencil grey. `TyphoonSaturdayWeb.ChartStyle` is the basemap's MapLibre style, over [OpenFreeMap](https://openfreemap.org)'s vector tiles (no key), with a graticule source and labels in Routed Gothic. Running text is Literata. Both typefaces are self-hosted from `priv/static/fonts` under the SIL Open Font License; `FONTLOG.txt` there records their sources and processing.
+- `assets/js/story/runtime.js` runs the chart in the browser. One animation frame per change of scroll position reads `scrollY`, works out the chart's state for that point of the story (`assets/js/story/plan.js`: its valid time, the camera, how much is drawn), moves the camera through one director (`assets/js/chart/director.js`) and redraws the SVG sheet over the map. It dispatches the page's `enter_chapter` action only when the chapter changes; the action marks the chapter as current. With reduced motion each stage shows its finished drawing and the camera cuts.
+- Extension points: a chapter's chart time, camera stages and drawing progress are an entry in `plan.js`; a drawing is a module with `draw(state, env)` (see `assets/js/chart/storm.js` and `suzuka.js`) added to the runtime's layers. Chapters without an entry hold the chart where the storm ended.
+- `TyphoonSaturday.Units` (and `assets/js/units.js`, tested against the same cases) converts measured figures. Without JavaScript, and for US English readers, a figure reads in US customary units with the measured original after it, `36.3 in (922.5 mm)`; the margin's switch, stored in `localStorage`, gives metric readers the original alone. Other languages default to metric.
+- `assets/js/narration/player.js` plays each chapter's recording from the margin or the chapter's Listen button, marks the sentence being spoken in its transcript and repeats it as a caption. "Follow chapters", off by default, goes on to the next chapter.
 - `TyphoonSaturday.Content` is the content boundary: the story and the JSON datasets at `/data/<key>.json`. It serves the snapshot bundled in `priv/cms/snapshot.json` by default, or the headless CMS when `CMS_URL` is set (see [Content](#content)).
-- The basemap is [OpenFreeMap](https://openfreemap.org)'s dark style, which needs no key.
 
 ## Data
 
