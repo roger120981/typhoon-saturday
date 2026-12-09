@@ -6,7 +6,7 @@
 
 import { windRing } from "./geometry.js";
 import { dateStamps, fixStamps, readout as readoutAt, stateAt } from "./track.js";
-import { isClear, leaderTo, placeLabel, ringLabelSpot } from "./labels.js";
+import { isClear, leaderTo, onSheet, placeLabel, ringLabelSpot } from "./labels.js";
 import { drawOn, pathOf, pool, set, show, svg, text } from "./svg.js";
 import { display, figure } from "../units.js";
 
@@ -255,14 +255,20 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
       jma.forEach(({ t, group, leader, label, places, width, position }) => {
         const shown = t <= reached && state.milestones !== false;
         show(group, shown);
-        if (!shown) return;
+        if (!shown) {
+          // (A label or leader shown on its own would show through the group.)
+          show(label, false);
+          show(leader, false);
+          return;
+        }
         const [x, y] = project(position);
         const around = { taken: [...prior.taken, ...taken], paths: [...prior.paths, ...paths] };
         const place = placeLabel([x, y], width, places, frame, around.taken, around.paths);
         set(group, { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
         // Where the chart is too crowded for a clear place, the mark stands
-        // unlettered rather than lettered away from it or over other marks.
-        const lettered = isClear(place.box, frame, around.taken, around.paths);
+        // unlettered rather than lettered away from it or over other marks;
+        // a mark off the sheet is not lettered at its edge.
+        const lettered = onSheet([x, y], frame) && isClear(place.box, frame, around.taken, around.paths);
         show(leader, lettered);
         show(label, lettered);
         if (!lettered) return;
