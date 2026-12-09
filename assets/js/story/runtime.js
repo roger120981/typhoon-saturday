@@ -31,6 +31,7 @@ import { createSuzuka } from "../chart/suzuka.js";
 import { parseTrack } from "../chart/track.js";
 import { svg } from "../chart/svg.js";
 import { createRecords } from "../figures/records.js";
+import { createTimeline } from "../figures/timeline.js";
 import { createNarration } from "../narration/player.js";
 import { createUnitsSwitch } from "../units_switch.js";
 import { createDayscale } from "./dayscale.js";
@@ -362,8 +363,10 @@ export async function start(doc = document) {
   }
   draw();
 
-  // The records come after the chart, and draw on with it.
+  // The records come after the chart, and draw on with it; the timeline's
+  // axis is ruled beside its list.
   layers.push(await createRecords({ root: doc, dataset }));
+  createTimeline(doc);
   measure();
   draw();
 

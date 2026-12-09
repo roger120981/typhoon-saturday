@@ -203,6 +203,8 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
       assert length(events) == 12
       assert timeline =~ ~s(<time class="event__date" datetime="1958-09-26">26 Sep 1958</time>)
       assert timeline =~ ~s(data-from="1959-12-01" data-to="1959-12-31")
+      assert timeline =~ ~s(data-precision="month")
+      refute timeline =~ "event--circa"
       assert timeline =~ "Disruption 4 of 5: a full day of track activity cancelled"
 
       assert timeline =~

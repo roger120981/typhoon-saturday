@@ -200,7 +200,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
                   <svg class="timeline__axis" aria-hidden="true" focusable="false"></svg>
                   <ol class="timeline__events">
                     {%for event <- block.events}
-                      <li class={"event event--" <> event.precision} data-from={event.from} data-to={event.to}>
+                      <li class={"event event--" <> event.precision <> if(event.circa, do: " event--circa", else: "")} data-precision={event.precision} data-from={event.from} data-to={event.to}>
                         <time class="event__date" datetime={event.datetime}>{event.date}</time>
                         {%if event.check}
                           <span class="event__check">{event.check}</span>
