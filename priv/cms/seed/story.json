@@ -1,0 +1,258 @@
+{
+  "story": {
+    "key": "story",
+    "title": "The Weekend the Typhoon Took Saturday",
+    "dek": "Typhoon Hagibis, the 2019 Japanese Grand Prix at Suzuka, and the day of the race weekend that never happened.",
+    "byline": "An independent data story",
+    "notices": [
+      "Unofficial. This is an independent editorial project. It is not associated in any way with the Formula 1 companies, the FIA, or any team or circuit.",
+      "The lap on the map is an illustrative reconstruction, not official telemetry.",
+      "The storm's closest approach to the circuit, about 190 km, is our estimate.",
+      "The narration was made with a synthetic voice."
+    ],
+    "credits": [
+      {
+        "name": "OpenStreetMap",
+        "credit": "© OpenStreetMap contributors",
+        "licence": "Open Database License (ODbL) 1.0",
+        "url": "https://www.openstreetmap.org/copyright"
+      },
+      {
+        "name": "Japan Meteorological Agency",
+        "credit": "Source: Japan Meteorological Agency website (edited)",
+        "licence": "Government of Japan Standard Terms of Use 2.0",
+        "url": "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html"
+      },
+      {
+        "name": "Ministry of Land, Infrastructure, Transport and Tourism",
+        "credit": "Source: MLIT Hokuriku Regional Development Bureau, Chikuma River Office (edited)",
+        "licence": "Government of Japan Standard Terms of Use 2.0",
+        "url": "https://www.hrr.mlit.go.jp/chikuma/"
+      },
+      {
+        "name": "Joint Typhoon Warning Center",
+        "credit": "Joint Typhoon Warning Center (JTWC) best track for WP20 2019 (Hagibis)",
+        "licence": "US Government work, not subject to copyright in the United States",
+        "url": "https://www.metoc.navy.mil/jtwc/products/best-tracks/2019/2019s-bwp/bwp2019.zip"
+      },
+      {
+        "name": "IBTrACS",
+        "credit": "Gahtan, J., K. R. Knapp, C. J. Schreck, H. J. Diamond, J. P. Kossin and M. C. Kruk (2024). International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4r01. NOAA National Centers for Environmental Information, doi:10.25921/82ty-9e16. Knapp, K. R., M. C. Kruk, D. H. Levinson, H. J. Diamond and C. J. Neumann (2010). The International Best Track Archive for Climate Stewardship (IBTrACS): Unifying tropical cyclone best track data. Bulletin of the American Meteorological Society, 91, 363-376, doi:10.1175/2009BAMS2755.1.",
+        "licence": "NOAA NCEI open data, no restrictions on use",
+        "url": "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/"
+      },
+      {
+        "name": "Fire and Disaster Management Agency",
+        "credit": "Dead and missing: Fire and Disaster Management Agency figures as of 10 April 2020",
+        "licence": null,
+        "url": null
+      },
+      {
+        "name": "Formula 1 results archive",
+        "credit": "Race dates and results: Formula 1 results archive, formula1.com. Only dates and facts are cited.",
+        "licence": "All rights reserved by the publisher",
+        "url": "https://www.formula1.com/en/results/2019/races"
+      },
+      {
+        "name": "Honda Mobilityland",
+        "credit": "Circuit dates: Honda Mobilityland (Suzuka Circuit operator) company history. Only dates and facts are cited.",
+        "licence": "All rights reserved by the publisher",
+        "url": "https://www.honda-ml.co.jp/company/history/"
+      },
+      {
+        "name": "OpenFreeMap",
+        "credit": "Basemap: OpenFreeMap",
+        "licence": null,
+        "url": "https://openfreemap.org"
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "key": "a-storm-the-size-of-a-country",
+      "position": 1,
+      "title": "A storm the size of a country",
+      "body": [
+        "In the first week of October 2019, a tropical depression formed over the open Pacific, south of Wake Island. Within three days it was what the US Joint Typhoon Warning Center calls a super typhoon. By that agency's one-minute measure, its strongest winds rose from about 110 km/h to about 295 km/h in a single day.",
+        "In Japan it was Typhoon No. 19 of the year. The rest of the world called it Hagibis. The Japan Meteorological Agency's best track puts its central pressure at 915 hPa at its peak, which it held from 7 to 10 October.",
+        "Then it turned north, toward Japan."
+      ],
+      "accent": "#1c3554",
+      "camera": {"center": [146.0, 25.0], "zoom": 3.3, "pitch": 0, "bearing": 0, "duration_ms": 3000, "mode": "fly"},
+      "narration": "01.mp3",
+      "storm_tracks": ["hagibis_track_jtwc"],
+      "series": [],
+      "map_layers": [],
+      "lap": [],
+      "shots": [],
+      "events": []
+    },
+    {
+      "key": "friday-the-call",
+      "position": 2,
+      "title": "Friday: the call",
+      "body": [
+        "At Suzuka, on the coast of Ise Bay, the 2019 Japanese Grand Prix weekend was under way. On Friday, 11 October, the cars ran their two practice sessions.",
+        "By then the decision had already been made. That morning, before the first session, the circuit's operator and Japan's motorsport federation cancelled everything planned for Saturday: no practice and no qualifying. The gates would stay closed to spectators and to the press.",
+        "Qualifying would move to Sunday morning, four hours before the race, if the track was fit to use."
+      ],
+      "accent": "#2b4c6f",
+      "camera": {"center": [136.5327, 34.8437], "zoom": 13.2, "pitch": 0, "bearing": 0, "duration_ms": 4000, "mode": "fly"},
+      "narration": "02.mp3",
+      "storm_tracks": [],
+      "series": [],
+      "map_layers": ["suzuka_circuit"],
+      "lap": [],
+      "shots": [],
+      "events": ["saturday_cancelled_2019"]
+    },
+    {
+      "key": "saturday-the-empty-circuit",
+      "position": 3,
+      "title": "Saturday: the empty circuit",
+      "body": [
+        "On Saturday, 12 October, the grandstands were empty, and the storm passed by. By our estimate its centre came closest to the circuit at about 16:20 local time, about 190 km to the south-east: 193 km on the Joint Typhoon Warning Center's track and 192 km on the Japan Meteorological Agency's. Best-track positions are given to a tenth of a degree, so the estimate is good to about 10 km.",
+        "The nearest weather station, at Yokkaichi, recorded 88.5 mm of rain that day and a strongest gust of 18.5 m/s. A hard autumn storm, and no more than that.",
+        "The reason for caution lay to the east."
+      ],
+      "accent": "#35597d",
+      "camera": {"center": [137.5, 34.45], "zoom": 7.2, "pitch": 20, "bearing": 0, "duration_ms": 3500, "mode": "fly"},
+      "narration": "03.mp3",
+      "storm_tracks": ["hagibis_track_jtwc"],
+      "series": ["yokkaichi_rain_10min", "yokkaichi_wind_gust", "yokkaichi_wind_mean", "yokkaichi_pressure_sea_level"],
+      "map_layers": ["places", "closest_approach"],
+      "lap": [],
+      "shots": [],
+      "events": []
+    },
+    {
+      "key": "where-the-storm-landed",
+      "position": 4,
+      "title": "Where the storm landed",
+      "body": [
+        "Hagibis came ashore on the Izu Peninsula shortly before 19:00 on Saturday. In the mountains at Hakone, 922.5 mm of rain fell in that one calendar day. No weather station in Japan had ever recorded more. Emergency warnings covered Tokyo and twelve prefectures.",
+        "Rivers rose through the night. In Nagano, the Chikuma reached 12.46 m at the Tategahana gauge at 03:20 on Sunday, a record, and stayed above its planned high water level of 10.75 m for six and a half hours. At Hoyasu a levee gave way along some 70 m.",
+        "Across the country, levees failed in 142 places. The toll: 91 dead and 3 missing (Fire and Disaster Management Agency figures as of 10 April 2020)."
+      ],
+      "accent": "#b3261e",
+      "camera": {"center": [138.6, 35.85], "zoom": 7.4, "pitch": 30, "bearing": -10, "duration_ms": 3500, "mode": "fly"},
+      "narration": "04.mp3",
+      "storm_tracks": ["hagibis_track_jtwc"],
+      "series": ["hakone_rain_10min", "hakone_rain_cumulative", "tategahana_water_level"],
+      "map_layers": ["places"],
+      "lap": [],
+      "shots": [],
+      "events": []
+    },
+    {
+      "key": "sunday-10-am",
+      "position": 5,
+      "title": "Sunday, 10 a.m.",
+      "body": [
+        "Sunday came up bright and windy. The rain had washed the track clean. Qualifying began at 10:00, and Sebastian Vettel took pole position with a lap of 1:27.064, the fastest ever driven at Suzuka to that day.",
+        "The lap on the map is our reconstruction of that pole lap: 5.8 km along the circuit's centreline, modelled from the shape of the track and that single time. It is an illustrative reconstruction, not official telemetry. Its speeds, pedals and gears come from a simple model, not from any car.",
+        "The race started at 14:10. Valtteri Bottas won it, and his team secured the constructors' championship."
+      ],
+      "accent": "#1c3554",
+      "camera": {"center": [136.5327, 34.8437], "zoom": 14.2, "pitch": 55, "bearing": -35, "duration_ms": 4000, "mode": "fly"},
+      "narration": "05.mp3",
+      "storm_tracks": [],
+      "series": [],
+      "map_layers": ["suzuka_circuit"],
+      "lap": ["suzuka_lap_trace"],
+      "shots": ["start-finish", "slowest-point", "circuit-overview"],
+      "events": ["qualifying_and_race_2019"]
+    },
+    {
+      "key": "it-had-happened-before",
+      "position": 6,
+      "title": "It had happened before",
+      "body": [
+        "Typhoon season and this race had met before. In 2004, Typhoon Ma-on cancelled Saturday at Suzuka, and qualifying ran on Sunday morning, the day of the race. In 2010 heavy rain pushed qualifying to Sunday morning again. In 2014 the race was run in heavy rain, and Jules Bianchi's car struck a recovery vehicle. He died of his injuries nine months later.",
+        "The storms are older than the circuit. In September 1958 the Kanogawa Typhoon skirted the southern tip of the same Izu Peninsula, and the Kano River flooded: 888 dead and 381 missing. A year later the Isewan Typhoon drove a storm surge onto the coast of Ise Bay, near where the circuit was completed in 1962.",
+        "On 11 October 2019, Japan's weather agency warned that the rain from Hagibis could rival the Kanogawa Typhoon's. In 2024 the Japanese Grand Prix moved to the spring, to 7 April."
+      ],
+      "accent": "#4a6580",
+      "camera": {"center": [137.5, 36.5], "zoom": 4.6, "pitch": 0, "bearing": 0, "duration_ms": 3000, "mode": "ease"},
+      "narration": "06.mp3",
+      "storm_tracks": [],
+      "series": [],
+      "map_layers": [],
+      "lap": [],
+      "shots": [],
+      "events": [
+        "kanogawa_typhoon",
+        "isewan_typhoon",
+        "circuit_proposed",
+        "circuit_designed",
+        "circuit_completed",
+        "first_f1_race",
+        "race_2004_ma_on",
+        "qualifying_2010_rain",
+        "race_2014_heavy_rain",
+        "saturday_cancelled_2019",
+        "qualifying_and_race_2019",
+        "race_2024_spring"
+      ]
+    },
+    {
+      "key": "credits-and-method",
+      "position": 7,
+      "title": "Credits and method",
+      "body": [
+        "Every figure in this story comes from public records: the Japan Meteorological Agency, the Joint Typhoon Warning Center, Japan's Ministry of Land, Infrastructure, Transport and Tourism, the Fire and Disaster Management Agency, and OpenStreetMap. The two agencies measure wind differently, over one minute and over ten, so their figures are never mixed.",
+        "Two figures are our own. The lap is an illustrative reconstruction, scaled to the 1:27.064 pole time. The closest approach of about 190 km is an estimate: best-track positions interpolated to every minute and measured along a great circle, good to about 10 km.",
+        "The narration was made with a synthetic voice. This is an independent project. It is unofficial and is not associated in any way with the Formula 1 companies, the FIA, or any team or circuit."
+      ],
+      "accent": "#56636f",
+      "camera": {"center": [137.5, 36.5], "zoom": 4.6, "pitch": 0, "bearing": 0, "duration_ms": 2000, "mode": "ease"},
+      "narration": "07.mp3",
+      "storm_tracks": [],
+      "series": [],
+      "map_layers": [],
+      "lap": [],
+      "shots": [],
+      "events": []
+    }
+  ],
+  "shots": [
+    {
+      "key": "start-finish",
+      "position": 1,
+      "title": "Start/finish line",
+      "note": "Editorial placeholder camera. Target: the start/finish point of the reconstructed lap (s = 0 m).",
+      "shot": {"position": [557.2, 40, -126.0], "target": [646.48, 0, -18.16], "fov": 40, "roll": 0, "duration_ms": 3000, "ease": "in-out-cubic", "label": "Start/finish line"}
+    },
+    {
+      "key": "slowest-point",
+      "position": 2,
+      "title": "Slowest point of the modelled lap",
+      "note": "Editorial placeholder camera. Target: the slowest sample of the reconstructed lap (s = 2753.17 m, 22.64 m/s).",
+      "shot": {"position": [-88.5, 45, -349.1], "target": [-191.48, 0, -382.19], "fov": 35, "roll": 0, "duration_ms": 3000, "ease": "in-out-cubic", "label": "Slowest point of the modelled lap"}
+    },
+    {
+      "key": "circuit-overview",
+      "position": 3,
+      "title": "Whole circuit",
+      "note": "Editorial placeholder camera. Target: the sample of the reconstructed lap nearest the circuit centre (s = 2095.12 m).",
+      "shot": {"position": [16.66, 900, 1300], "target": [16.66, 0, 17.44], "fov": 50, "roll": 0, "duration_ms": 4000, "ease": "out-expo", "label": "Whole circuit"}
+    }
+  ],
+  "timeline": {
+    "disruption_scale": "Editorial rating of the disruption to a Japanese Grand Prix weekend at Suzuka: 0 not a race weekend event, 1 minor schedule change, 2 a session delayed, 3 a session moved to another day or the race stopped, 4 a full day of track activity cancelled, 5 the race cancelled. It never measures casualties.",
+    "disruption": {
+      "kanogawa_typhoon": 0,
+      "isewan_typhoon": 0,
+      "circuit_proposed": 0,
+      "circuit_designed": 0,
+      "circuit_completed": 0,
+      "first_f1_race": 0,
+      "race_2004_ma_on": 4,
+      "qualifying_2010_rain": 3,
+      "race_2014_heavy_rain": 3,
+      "saturday_cancelled_2019": 4,
+      "qualifying_and_race_2019": 3,
+      "race_2024_spring": 0
+    }
+  }
+}
