@@ -5,7 +5,8 @@ import Config
 # system starts, so it is typically used to load production configuration
 # and secrets from environment variables or elsewhere. Do not define
 # any compile-time configuration in here, as it won't be applied.
-# Hologram's own settings are compile-time, so they live in config.exs.
+# Hologram's own settings are compile-time, so they live in config.exs; its
+# Content Security Policy, read for every page, is the exception (below).
 
 # A release only starts the web server when PHX_SERVER is set, which the
 # release's `bin/server` script does.
@@ -41,20 +42,52 @@ if config_env() != :test do
       end
   end
 
-  # The visit counter (TyphoonSaturdayWeb.VisitCounter): Umami's script URL and
-  # the site's ID. With both set the page loads the script; otherwise nothing.
-  case {System.get_env("UMAMI_SCRIPT_URL", ""), System.get_env("UMAMI_WEBSITE_ID", "")} do
-    {"", _id} -> :ok
-    {_url, ""} -> :ok
-    {url, id} -> config :typhoon_saturday, :visit_counter, script_url: url, website_id: id
-  end
-
   # The secret of the CMS's webhook to POST /cms/refresh; unset, the route is off.
   case System.get_env("CMS_WEBHOOK_SECRET", "") do
     "" -> :ok
     secret -> config :typhoon_saturday, TyphoonSaturdayWeb.Plugs.CmsWebhook, secret: secret
   end
 end
+
+# The visit counter (TyphoonSaturdayWeb.VisitCounter): Umami's script URL and
+# the site's ID. With both set the page loads the script; otherwise, and in
+# tests, nothing.
+visit_counter =
+  case {config_env(), System.get_env("UMAMI_SCRIPT_URL", ""),
+        System.get_env("UMAMI_WEBSITE_ID", "")} do
+    {:test, _url, _id} -> nil
+    {_env, "", _id} -> nil
+    {_env, _url, ""} -> nil
+    {_env, url, id} -> [script_url: url, website_id: id]
+  end
+
+if visit_counter, do: config(:typhoon_saturday, :visit_counter, visit_counter)
+
+# The counter's script sends each visit to the origin it is served from,
+# unless that is this site.
+visit_counter_origins =
+  with [script_url: url, website_id: _id] <- visit_counter,
+       %URI{scheme: scheme, host: host, port: port}
+       when scheme in ["https", "http"] and is_binary(host) and host != "" <-
+         URI.parse(url) do
+    [URI.to_string(%URI{scheme: scheme, host: host, port: port})]
+  else
+    _no_counter_or_this_site -> []
+  end
+
+# The Content Security Policy Hologram sends with the page. Scripts keep
+# Hologram's default: they run by the page's nonce, the counter's script among
+# them, and may load others. Everything else is held to what the page uses:
+# its own stylesheets, fonts, recordings, datasets and MapLibre's worker,
+# OpenFreeMap's TileJSON and tiles, and the style attributes of the map's
+# container and the timeline's ratings. The nonce lets the error overlay
+# Hologram shows in development style itself.
+config :hologram, :content_security_policy,
+  default_src: [:self],
+  connect_src: [:self, "https://tiles.openfreemap.org" | visit_counter_origins],
+  style_src: [:self, :nonce],
+  style_src_attr: [:unsafe_inline],
+  worker_src: [:self]
 
 if config_env() == :dev do
   config :typhoon_saturday, TyphoonSaturdayWeb.Endpoint,
