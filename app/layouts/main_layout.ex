@@ -3,11 +3,11 @@ defmodule TyphoonSaturdayWeb.MainLayout do
   The document around the story page: the two typefaces, MapLibre's
   stylesheet, the app's own stylesheet and scripts, and Hologram's runtime.
 
-  The faces are preloaded at the same URLs the stylesheet asks for, so each
-  file is fetched once: in a release `phx.digest` rewrites the stylesheet's
-  font URLs to their digested names, and the preloads take theirs from the
-  same manifest. (Preloading the undigested paths left both preloads
-  unused.)
+  The faces are preloaded at the same URLs the stylesheet and the map's
+  style ask for, so each file is fetched once: in a release `phx.digest`
+  rewrites the stylesheet's font URLs to their digested names, and the
+  preloads and `TyphoonSaturdayWeb.ChartStyle` take theirs from the same
+  manifest. (Preloading the undigested paths left both preloads unused.)
 
   `boot.js` is a small blocking script: it marks the document as scripted
   and picks the reader's units before the first paint, so figures never

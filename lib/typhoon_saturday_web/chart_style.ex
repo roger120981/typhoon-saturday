@@ -16,6 +16,8 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
   control shows.
   """
 
+  alias TyphoonSaturdayWeb.Endpoint
+
   @paper "#e8edee"
   @water "#dde5e8"
   @ink "#1c3554"
@@ -46,9 +48,11 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
           "data" => %{"type" => "FeatureCollection", "features" => []}
         }
       },
+      # At the stylesheet's URLs (digested in a release), so each face is
+      # fetched once.
       "font-faces" => %{
-        @font => "/fonts/routed-gothic.woff2",
-        @font_italic => "/fonts/routed-gothic-italic.woff2"
+        @font => Endpoint.static_path("/fonts/routed-gothic.woff2"),
+        @font_italic => Endpoint.static_path("/fonts/routed-gothic-italic.woff2")
       },
       "layers" => base() ++ roads() ++ lines() ++ graticule() ++ labels()
     }
