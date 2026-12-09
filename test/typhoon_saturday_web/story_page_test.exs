@@ -150,6 +150,26 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     assert html =~ ~r{<footer[^>]*class="colophon"}
   end
 
+  test "indexes the chapters as links a keyboard can reach", %{html: html, story: story} do
+    [nav] = Regex.run(~r{<nav class="chapter-index" aria-label="Chapters">.*?</nav>}s, html)
+
+    for chapter <- story.chapters do
+      assert nav =~ ~s(href="##{chapter.id}")
+      assert nav =~ escape(chapter.title)
+    end
+  end
+
+  test "says what continuing into the next chapter does", %{html: html} do
+    [follow] = Regex.run(~r{<label class="narration__follow">.*?</label>}s, html)
+    [_, described_by] = Regex.run(~r{aria-describedby="([^"]+)"}, follow)
+
+    assert follow =~ ~r{Continue\s*<span class="narration__more">into next chapter</span>}
+    refute follow =~ "Follow"
+
+    assert html =~
+             ~r{id="#{described_by}"[^>]*>#{Regex.escape(escape("When a chapter's narration ends"))}}
+  end
+
   test "keeps the chart out of the accessibility tree", %{html: html} do
     assert html =~ ~r{<div[^>]*class="chart"[^>]*aria-hidden="true"}
     assert html =~ ~s(id="hm--story-map")
@@ -179,6 +199,27 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
         assert record =~ ~r{<p class="record__alt">}
         assert record =~ ~r{<svg class="record__plot"[^>]*aria-hidden="true"}
       end
+    end
+
+    test "states each record's key values in its caption, not only in the drawing",
+         %{html: html} do
+      captions =
+        for id <- ~w(rain pressure wind tategahana lap), into: %{} do
+          [caption] =
+            Regex.run(~r{<figcaption.*?</figcaption>}s, section(html, ~s(data-record="#{id}")))
+
+          {id, caption}
+        end
+
+      assert captions["rain"] =~ ~s(<p class="record__alt">)
+      assert captions["rain"] =~ ~s(<data class="fig" value="88.5" data-unit="mm">)
+      assert captions["rain"] =~ ~s(<data class="fig" value="922.5" data-unit="mm">)
+      assert captions["pressure"] =~ ~s(<data class="fig" value="982.8" data-unit="hPa">)
+      assert captions["wind"] =~ ~s(<data class="fig" value="8.3" data-unit="m/s">)
+      assert captions["wind"] =~ ~s(<data class="fig" value="18.5" data-unit="m/s">)
+      assert captions["tategahana"] =~ ~s(<data class="fig" value="12.46" data-unit="m">)
+      assert captions["tategahana"] =~ ~s(<data class="fig" value="10.75" data-unit="m">)
+      assert captions["lap"] =~ "1:27.064"
     end
 
     test "titles each record with its finding, in the reader's units", %{html: html} do

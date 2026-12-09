@@ -5,8 +5,9 @@
 // With JavaScript, the margin's control plays the chapter being read, and
 // each chapter's Listen button plays that chapter. While a recording plays,
 // its transcript is open, the sentence being spoken is marked in it
-// (`timeupdate`), and the margin repeats it as a caption. "Follow chapters",
-// off by default, goes on to the next chapter at the end of each recording.
+// (`timeupdate`), and the margin repeats it as a caption. "Continue into
+// next chapter", off by default, goes on to the next chapter at the end of
+// each recording.
 
 import { cueIndexAt } from "./cues.js";
 

@@ -44,6 +44,13 @@ defmodule TyphoonSaturdayWeb.StoryPage do
   def template do
     ~HOLO"""
     <a class="skip-link" href="#story">Skip to the story</a>
+    <nav class="chapter-index" aria-label="Chapters">
+      <ol class="chapter-index__list">
+        {%for chapter <- @story.chapters}
+          <li><a class="chapter-index__link" href={"#" <> chapter.id}>{chapter.title}</a></li>
+        {/for}
+      </ol>
+    </nav>
     <div class="chart" aria-hidden="true" inert="inert">
       <div class="chart__window">
         <HoloMap.Map
@@ -76,7 +83,8 @@ defmodule TyphoonSaturdayWeb.StoryPage do
             <svg class="icon icon--pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 3v10M11.5 3v10" /></svg>
             <span class="narration__label" data-narration-label="label">Listen</span>
           </button>
-          <label class="narration__follow"><input class="narration__check" type="checkbox" data-narration-follow="follow" /><span>Follow <span class="narration__more">chapters</span></span></label>
+          <label class="narration__follow"><input class="narration__check" type="checkbox" data-narration-follow="follow" aria-describedby="narration-follow-description" /><span>Continue <span class="narration__more">into next chapter</span></span></label>
+          <span id="narration-follow-description" class="visually-hidden">When a chapter's narration ends, the next chapter's plays and the page scrolls to it.</span>
           <span class="narration__status" data-narration-status="status"></span>
         </div>
       </div>
@@ -170,6 +178,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
                         {%if record.notice}
                           <p class="record__notice">{record.notice}</p>
                         {/if}
+                        <p class="record__alt">{%for s <- record.summary}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
                       </figcaption>
                       <svg class="record__plot" aria-hidden="true" focusable="false"></svg>
                       {%if record[:lap_time]}
@@ -179,7 +188,6 @@ defmodule TyphoonSaturdayWeb.StoryPage do
                         </div>
                       {/if}
                       <p class="record__source">{record.source}</p>
-                      <p class="record__alt">{%for s <- record.summary}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
                       {%if record.table}
                         <table class="visually-hidden">
                           <tr><th scope="col">Time (JST)</th><th scope="col">Level</th></tr>

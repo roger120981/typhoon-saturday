@@ -123,6 +123,7 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
                Enum.at(river.table, 4)
 
       assert text(river.summary) =~ "10.75 m"
+      assert text(river.summary) =~ "The highest, 12.46 m, at 03:20 JST on Sunday 13 October."
       assert text(river.summary) =~ "sparse"
     end
 

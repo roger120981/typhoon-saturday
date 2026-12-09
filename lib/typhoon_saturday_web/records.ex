@@ -232,6 +232,7 @@ defmodule TyphoonSaturdayWeb.Records do
         Copy.segments(
           "The #{length(river.points)} levels stated in the MLIT flash report, in metres above the gauge zero: " <>
             "sparse readings, joined by straight lines, not a measured curve. " <>
+            "The highest, #{format(record)} m, at #{clock(record_at)} JST on #{long_day(record_at)}. " <>
             "Planned high water level #{format(planned)} m."
         ),
       source: "#{river.credit}. Six stated readings; the report's hydrograph was not digitized.",
@@ -451,6 +452,9 @@ defmodule TyphoonSaturdayWeb.Records do
     day = Enum.at(@days, Date.day_of_week(at) - 1)
     "#{day} #{at.day} #{Enum.at(@months, at.month - 1)}, #{clock(iso)}"
   end
+
+  # "Sunday 13 October"
+  defp long_day(iso), do: iso |> jst() |> Calendar.strftime("%A %-d %B")
 
   defp pad(n, width), do: n |> Integer.to_string() |> String.pad_leading(width, "0")
 end
