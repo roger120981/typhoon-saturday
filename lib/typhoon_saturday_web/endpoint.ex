@@ -38,6 +38,9 @@ defmodule TyphoonSaturdayWeb.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # The CMS's signed webhook needs the raw body, so it comes before the parsers.
+  plug TyphoonSaturdayWeb.Plugs.CmsWebhook
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],

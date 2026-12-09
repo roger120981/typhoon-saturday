@@ -13,6 +13,36 @@ if System.get_env("PHX_SERVER") do
   config :typhoon_saturday, TyphoonSaturdayWeb.Endpoint, server: true
 end
 
+# The story's content. With CMS_URL set the app reads the headless CMS with a
+# read-only key, server-side, and caches it (TyphoonSaturday.Content.CMS);
+# without it, it serves the bundled snapshot. Tests always use the snapshot.
+if config_env() != :test do
+  case System.get_env("CMS_URL", "") do
+    "" ->
+      :ok
+
+    cms_url ->
+      read_key =
+        case System.get_env("CMS_READ_KEY", "") do
+          "" -> raise "environment variable CMS_READ_KEY is missing; CMS_URL is set"
+          key -> key
+        end
+
+      config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.CMS
+
+      config :typhoon_saturday, TyphoonSaturday.Content.CMS,
+        url: cms_url,
+        read_key: read_key,
+        ttl_seconds: String.to_integer(System.get_env("CMS_CACHE_TTL_SECONDS", "300"))
+  end
+
+  # The secret of the CMS's webhook to POST /cms/refresh; unset, the route is off.
+  case System.get_env("CMS_WEBHOOK_SECRET", "") do
+    "" -> :ok
+    secret -> config :typhoon_saturday, TyphoonSaturdayWeb.Plugs.CmsWebhook, secret: secret
+  end
+end
+
 if config_env() == :dev do
   config :typhoon_saturday, TyphoonSaturdayWeb.Endpoint,
     http: [port: String.to_integer(System.get_env("PORT", "4000"))]
