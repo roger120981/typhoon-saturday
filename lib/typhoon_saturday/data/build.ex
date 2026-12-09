@@ -16,6 +16,7 @@ defmodule TyphoonSaturday.Data.Build do
     ClosestApproach,
     JmaBestTrack,
     Json,
+    LapModel,
     Jtwc,
     Places,
     Sources,
@@ -37,7 +38,8 @@ defmodule TyphoonSaturday.Data.Build do
   @doc "Every output item built from `raw_dir`."
   @spec items(Path.t()) :: [item()]
   def items(raw_dir) do
-    storm_items(raw_dir) ++ TimeSeries.items(raw_dir) ++ geometry_items(raw_dir)
+    storm_items(raw_dir) ++
+      TimeSeries.items(raw_dir) ++ geometry_items(raw_dir) ++ lap_items(raw_dir)
   end
 
   @doc "Every output file as `{name, content}`, the manifest last."
@@ -136,6 +138,73 @@ defmodule TyphoonSaturday.Data.Build do
         ],
         extra: %{},
         value: Places.geojson(raw)
+      }
+    ]
+  end
+
+  # -- lap trace ----------------------------------------------------------------
+
+  @lap_time_s 87.064
+  @notice "Illustrative reconstruction, not official telemetry"
+
+  defp lap_items(raw) do
+    osm = Circuit.load(raw)
+    lap = Circuit.lap(osm)
+    origin = Circuit.centre(osm)
+    model = LapModel.reconstruct(lap.points, origin, @lap_time_s)
+
+    [
+      %{
+        file: "suzuka_lap_trace.json",
+        field_type: "lap-trace-field",
+        kind: "reconstructed",
+        title: "A 1:27.064 lap of Suzuka (illustrative reconstruction)",
+        sources: ["osm"],
+        notes: [
+          @notice <>
+            ". The only real figure used is the lap time, 1:27.064, the pole time " <>
+            "set in qualifying on 13 October 2019; speeds, inputs and gears come from a simple " <>
+            "model along the OSM centreline, not from any car.",
+          "Quasi-steady point-mass model: curvature of the smoothed centreline, a lateral grip " <>
+            "limit with downforce, forward (power and drag) and backward (braking) passes, a " <>
+            "top-speed cap; the grip scale is bisected until the lap integrates to 87.064 s.",
+          "x/z follow the centreline, not a racing line. Map them back to longitude and " <>
+            "latitude with the projection below (the inverse is exact)."
+        ],
+        extra: %{
+          "notice" => @notice,
+          "lap_time_s" => @lap_time_s,
+          "model_lap_time_s" => Float.round(model.lap_time_s, 6),
+          "grip_scale" => Float.round(model.grip_scale, 6),
+          "model_parameters" => LapModel.parameters(),
+          "speed_range_ms" => [
+            Float.round(model.min_speed_ms, 2),
+            Float.round(model.top_speed_ms, 2)
+          ],
+          "projection" => %{
+            "origin_lnglat" => Tuple.to_list(origin),
+            "rotation_deg" => 0,
+            "axes" =>
+              "Metres, x east, z south, y up (right-handed, Y-up scene); origin at the circuit " <>
+                "centre. Rotation turns x counter-clockwise from east (seen from above).",
+            "method" =>
+              "Local tangent plane: east = dlng * (N cos lat0), north = dlat * M, with the WGS 84 " <>
+                "prime-vertical (N) and meridional (M) radii at the origin latitude; z = -north. " <>
+                "Inverse: lng = lng0 + x / (N cos lat0), lat = lat0 - z / M (in radians).",
+            "inverse" => "TyphoonSaturday.Data.Geo.to_lnglat/2"
+          },
+          "conventions" => %{
+            "t" => "milliseconds from the start/finish line",
+            "s" => "metres along the centreline from the start/finish line",
+            "yaw" => "radians about +y in (-pi, pi]; 0 faces north (-z), +pi/2 faces west (-x)",
+            "v" => "metres per second",
+            "thr_brk" => "0..1, never both above zero",
+            "steer" =>
+              "-1..1, positive steers right; curvature times a 3.6 m wheelbase over 0.4 rad",
+            "gear" => "1..8 from fixed upshift speeds"
+          }
+        },
+        value: model.value
       }
     ]
   end

@@ -52,6 +52,23 @@ defmodule TyphoonSaturday.Data.BuildTest do
     end
   end
 
+  test "the lap trace is flagged as a reconstruction with its local frame documented" do
+    manifest = @rendered |> List.keyfind!("manifest.json", 0) |> elem(1) |> Jason.decode!()
+    item = Enum.find(manifest["items"], &(&1["file"] == "suzuka_lap_trace.json"))
+
+    assert item["field_type"] == "lap-trace-field"
+    assert item["kind"] == "reconstructed"
+    assert item["notice"] == "Illustrative reconstruction, not official telemetry"
+    assert item["lap_time_s"] == 87.064
+
+    frame = item["projection"]
+    assert frame["origin_lnglat"] == [136.5327, 34.8437]
+    assert frame["rotation_deg"] == 0
+    assert frame["axes"] =~ "x east"
+    assert item["conventions"]["yaw"] =~ "north"
+    assert item["conventions"]["steer"] =~ "right"
+  end
+
   test "every plugin value passes its CMS field rules and fits in one entry" do
     manifest = @rendered |> List.keyfind!("manifest.json", 0) |> elem(1) |> Jason.decode!()
 

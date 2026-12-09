@@ -302,6 +302,50 @@
       "notes": ["Each feature's properties say where its position comes from; landfall, Tategahana and Hoyasu are approximate."],
       "sources": ["osm", "jma_stations", "jma_besttrack", "jma_report", "mlit_chikuma"],
       "title": "Story places: circuit, JMA stations, landfall, Tategahana gauge, Hoyasu breach"
+    },
+    {
+      "bytes": 64141,
+      "conventions": {
+        "gear": "1..8 from fixed upshift speeds",
+        "s": "metres along the centreline from the start/finish line",
+        "steer": "-1..1, positive steers right; curvature times a 3.6 m wheelbase over 0.4 rad",
+        "t": "milliseconds from the start/finish line",
+        "thr_brk": "0..1, never both above zero",
+        "v": "metres per second",
+        "yaw": "radians about +y in (-pi, pi]; 0 faces north (-z), +pi/2 faces west (-x)"
+      },
+      "credit": "© OpenStreetMap contributors",
+      "field_type": "lap-trace-field",
+      "file": "suzuka_lap_trace.json",
+      "grip_scale": 1.394067,
+      "kind": "reconstructed",
+      "lap_time_s": 87.064,
+      "model_lap_time_s": 87.064,
+      "model_parameters": {
+        "downforce_per_v2_per_mass_1_per_m": 0.0035,
+        "drag_per_v2_per_mass_1_per_m": 0.0012,
+        "g_ms2": 9.81,
+        "grip_coefficient_before_scaling": 1.5,
+        "heading_smoothing_m": 40.0,
+        "power_per_mass_w_per_kg": 900.0,
+        "resample_step_m": 2.0,
+        "steer_full_scale_wheel_angle_rad": 0.4,
+        "top_speed_cap_ms": 88.0,
+        "upshift_speeds_kmh": [60, 100, 140, 175, 210, 245, 280],
+        "wheelbase_m": 3.6
+      },
+      "notes": ["Illustrative reconstruction, not official telemetry. The only real figure used is the lap time, 1:27.064, the pole time set in qualifying on 13 October 2019; speeds, inputs and gears come from a simple model along the OSM centreline, not from any car.", "Quasi-steady point-mass model: curvature of the smoothed centreline, a lateral grip limit with downforce, forward (power and drag) and backward (braking) passes, a top-speed cap; the grip scale is bisected until the lap integrates to 87.064 s.", "x/z follow the centreline, not a racing line. Map them back to longitude and latitude with the projection below (the inverse is exact)."],
+      "notice": "Illustrative reconstruction, not official telemetry",
+      "projection": {
+        "axes": "Metres, x east, z south, y up (right-handed, Y-up scene); origin at the circuit centre. Rotation turns x counter-clockwise from east (seen from above).",
+        "inverse": "TyphoonSaturday.Data.Geo.to_lnglat/2",
+        "method": "Local tangent plane: east = dlng * (N cos lat0), north = dlat * M, with the WGS 84 prime-vertical (N) and meridional (M) radii at the origin latitude; z = -north. Inverse: lng = lng0 + x / (N cos lat0), lat = lat0 - z / M (in radians).",
+        "origin_lnglat": [136.5327, 34.8437],
+        "rotation_deg": 0
+      },
+      "sources": ["osm"],
+      "speed_range_ms": [22.63, 88.0],
+      "title": "A 1:27.064 lap of Suzuka (illustrative reconstruction)"
     }
   ],
   "sources": {
