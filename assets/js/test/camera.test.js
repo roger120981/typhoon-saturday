@@ -1,0 +1,52 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { cameraCall, fitFrame } from "../chart/camera.js";
+
+// A chapter camera as the CMS stores it and the page renders it.
+const suzuka = {
+  center: [136.5327, 34.8437],
+  zoom: 13.2,
+  pitch: 0,
+  bearing: 0,
+  duration_ms: 2500,
+  mode: "fly",
+};
+const position = { center: [136.5327, 34.8437], zoom: 13.2, pitch: 0, bearing: 0 };
+
+test("moves the way the chapter asks: fly, ease or jump", () => {
+  assert.deepEqual(cameraCall(suzuka, false), {
+    method: "flyTo",
+    options: { ...position, duration: 2500, essential: true },
+  });
+  assert.deepEqual(cameraCall({ ...suzuka, mode: "ease" }, false).method, "easeTo");
+  assert.deepEqual(cameraCall({ ...suzuka, mode: "jump" }, false), {
+    method: "jumpTo",
+    options: position,
+  });
+});
+
+test("with reduced motion, every move is a cut", () => {
+  assert.deepEqual(cameraCall(suzuka, true), { method: "jumpTo", options: position });
+  assert.deepEqual(cameraCall({ ...suzuka, mode: "ease" }, true).method, "jumpTo");
+});
+
+test("fits a camera written for the reference chart to the frame it has", () => {
+  // The reference: 1000 by 760 pixels of chart, nothing covering it.
+  const reference = { width: 1000, height: 760, padding: { top: 0, right: 0, bottom: 0, left: 0 } };
+  assert.deepEqual(fitFrame(position, reference), { ...position, padding: reference.padding });
+
+  // A phone: half the width, so one zoom level less.
+  const phone = { width: 500, height: 900, padding: { top: 0, right: 0, bottom: 0, left: 0 } };
+  assert.equal(fitFrame(position, phone).zoom, 12.2);
+
+  // A desktop with a text column: the column's width does not count.
+  const desktop = { width: 1440, height: 900, padding: { top: 0, right: 0, bottom: 0, left: 440 } };
+  const fitted = fitFrame(position, desktop);
+  assert.equal(fitted.zoom, 13.2);
+  assert.deepEqual(fitted.padding, desktop.padding);
+
+  // Never zooms in by more than half a level on a huge screen.
+  const wall = { width: 5000, height: 4000, padding: { top: 0, right: 0, bottom: 0, left: 0 } };
+  assert.equal(fitFrame(position, wall).zoom, 13.7);
+});
