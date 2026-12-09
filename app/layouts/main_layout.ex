@@ -31,6 +31,15 @@ defmodule TyphoonSaturdayWeb.MainLayout do
     default:
       "Typhoon Hagibis, the 2019 Japanese Grand Prix at Suzuka, and the day of the race weekend that never happened."
 
+  state :maplibre_css, :string
+  state :app_css, :string
+  state :app_js, :string
+  state :boot_js, :string
+  state :gothic_font, :string
+  state :literata_font, :string
+  # The visit counter's script, `nil` unless the deployment configures one.
+  state :counter, :any
+
   # Runs on the server only, so the digested asset paths of a release are
   # resolved here and the browser receives them as plain strings.
   def init(_props, component, _server) do

@@ -28,6 +28,13 @@ defmodule TyphoonSaturdayWeb.StoryPage do
 
   layout TyphoonSaturdayWeb.MainLayout
 
+  state :page_title, :string
+  state :story, :map
+  state :map_style, :map
+  state :map_view, :map
+  # The id of the chapter being read, `nil` until the browser reports one.
+  state :active_chapter_id, :any
+
   def init(_params, component, _server) do
     story = Content.story()
     view = StoryView.build(story)
@@ -190,10 +197,12 @@ defmodule TyphoonSaturdayWeb.StoryPage do
                       <p class="record__source">{record.source}</p>
                       {%if record.table}
                         <table class="visually-hidden">
-                          <tr><th scope="col">Time (JST)</th><th scope="col">Level</th></tr>
-                          {%for row <- record.table}
-                            <tr><td>{row.time}</td><td>{%for s <- row.level}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</td></tr>
-                          {/for}
+                          <tbody>
+                            <tr><th scope="col">Time (JST)</th><th scope="col">Level</th></tr>
+                            {%for row <- record.table}
+                              <tr><td>{row.time}</td><td>{%for s <- row.level}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</td></tr>
+                            {/for}
+                          </tbody>
                         </table>
                       {/if}
                     </figure>
