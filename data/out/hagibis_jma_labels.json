@@ -1,0 +1,74 @@
+{
+  "agency": "Japan Meteorological Agency (RSMC Tokyo) best track",
+  "milestones": [
+    {
+      "grade": "TS",
+      "id": "tropical_storm",
+      "label": "Named Tropical Storm Hagibis",
+      "lat": 15.1,
+      "lng": 157.4,
+      "pressure_hpa": 1000,
+      "time": "2019-10-05T18:00:00Z",
+      "wind_kt": 35
+    },
+    {
+      "grade": "TY",
+      "id": "typhoon",
+      "label": "Becomes a typhoon",
+      "lat": 14.6,
+      "lng": 153.0,
+      "pressure_hpa": 970,
+      "time": "2019-10-06T12:00:00Z",
+      "wind_kt": 70
+    },
+    {
+      "grade": "TY",
+      "id": "peak",
+      "label": "Peak intensity",
+      "lat": 16.1,
+      "lng": 146.6,
+      "pressure_hpa": 915,
+      "time": "2019-10-07T12:00:00Z",
+      "until": "2019-10-10T06:00:00Z",
+      "wind_kt": 105
+    },
+    {
+      "grade": "TY",
+      "id": "landfall",
+      "label": "Landfall on the Izu Peninsula",
+      "lat": 34.6,
+      "lng": 138.7,
+      "pressure_hpa": 955,
+      "statement": "JMA: landfall on the Izu Peninsula shortly before 19:00 JST on 12 October 2019 (large and strong). The best-track line carries the landfall indicator: landfall happened within one hour after this time.",
+      "time": "2019-10-12T09:00:00Z",
+      "wind_kt": 80
+    },
+    {
+      "grade": "STS",
+      "id": "weakened",
+      "label": "Weakens below typhoon strength",
+      "lat": 38.2,
+      "lng": 141.8,
+      "pressure_hpa": 975,
+      "time": "2019-10-12T18:00:00Z",
+      "wind_kt": 60
+    },
+    {
+      "grade": "L",
+      "id": "extratropical",
+      "label": "Becomes extratropical",
+      "lat": 41.0,
+      "lng": 147.0,
+      "pressure_hpa": 980,
+      "time": "2019-10-13T03:00:00Z",
+      "wind_kt": null
+    }
+  ],
+  "note": "Labels only. JMA 10-minute winds are not comparable with the JTWC 1-minute winds of the storm track and must not be plotted in the same series.",
+  "storm": {
+    "international_number": "1919",
+    "name": "HAGIBIS",
+    "revised": "2019-11-29"
+  },
+  "wind_averaging": "10-minute sustained wind, knots"
+}

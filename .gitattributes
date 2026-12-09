@@ -1,0 +1,3 @@
+# Raw inputs and prepared outputs are kept byte for byte (no line-ending conversion).
+data/** -text
+test/fixtures/data/** -text
