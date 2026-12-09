@@ -346,9 +346,27 @@
       "sources": ["osm"],
       "speed_range_ms": [22.63, 88.0],
       "title": "A 1:27.064 lap of Suzuka (illustrative reconstruction)"
+    },
+    {
+      "bytes": 7548,
+      "credit": "Formula 1 results archive, formula1.com; Source: Japan Meteorological Agency website, edited; Source: Japan Meteorological Agency website, edited; Source: Japan Meteorological Agency website, edited; Honda Mobilityland company history",
+      "field_type": "fuzzy-date-field",
+      "file": "timeline.json",
+      "kind": "edited",
+      "notes": ["Not one plugin value: each event's date is a fuzzy-date field value (value_path).", "date_check gives the precision to which the listed sources confirm each date. The 1959 proposal and the 1962 design are from the story research, unconfirmed here; for the completion only the month is confirmed (September 1962).", "The Kanogawa and Isewan dates and tolls are read from the JMA pages in data/raw; the F1 dates were checked against the formula1.com results pages."],
+      "sources": ["f1_results", "jma_hist_isewan", "jma_hist_kanogawa", "jma_report", "operator_history"],
+      "title": "Story timeline, 1958-2024",
+      "value_path": "events[].date"
     }
   ],
   "sources": {
+    "f1_results": {
+      "credit": "Formula 1 results archive, formula1.com",
+      "licence": "All rights reserved by the publisher; only dates and facts are cited",
+      "name": "Formula 1 race results by season (1987, 2004, 2010, 2014, 2019, 2024); cited for race dates, not copied",
+      "retrieved": "2026-12-08",
+      "url": "https://www.formula1.com/en/results/2019/races"
+    },
     "ibtracs": {
       "credit": "Gahtan, J., et al. (2024): IBTrACS Project, Version 4r01. NOAA NCEI, doi:10.25921/82ty-9e16; Knapp, K. R., et al. (2010), BAMS 91, 363-376, doi:10.1175/2009BAMS2755.1",
       "licence": "NOAA NCEI open data, no restrictions on use",
@@ -369,6 +387,20 @@
       "name": "JMA RSMC Tokyo best track (bst_all.zip), storm 1919 HAGIBIS",
       "retrieved": "2026-12-08",
       "url": "https://www.jma.go.jp/jma/jma-eng/jma-center/rsmc-hp-pub-eg/besttrack.html"
+    },
+    "jma_hist_isewan": {
+      "credit": "Source: Japan Meteorological Agency website, edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA, weather disasters: Isewan Typhoon, 26-27 September 1959",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/obd/stats/data/bosai/report/1959/19590926/19590926.html"
+    },
+    "jma_hist_kanogawa": {
+      "credit": "Source: Japan Meteorological Agency website, edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA, weather disasters: Kanogawa Typhoon, 26-28 September 1958",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/obd/stats/data/bosai/report/1958/19580926/19580926.html"
     },
     "jma_report": {
       "credit": "Source: Japan Meteorological Agency website, edited",
@@ -404,6 +436,13 @@
       "name": "MLIT Hokuriku Regional Development Bureau, Chikuma River Office: flash report on the Chikuma and Sai rivers flood of Typhoon Hagibis (PDF, updated 17 June 2020)",
       "retrieved": "2026-12-08",
       "url": "https://www.hrr.mlit.go.jp/chikuma/"
+    },
+    "operator_history": {
+      "credit": "Honda Mobilityland company history",
+      "licence": "All rights reserved by the publisher; only dates and facts are cited",
+      "name": "Honda Mobilityland (Suzuka Circuit operator), company history; cited for dates, not copied",
+      "retrieved": "2026-12-08",
+      "url": "https://www.honda-ml.co.jp/company/history/"
     },
     "osm": {
       "credit": "© OpenStreetMap contributors",

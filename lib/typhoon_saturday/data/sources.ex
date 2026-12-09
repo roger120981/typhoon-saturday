@@ -73,6 +73,36 @@ defmodule TyphoonSaturday.Data.Sources do
       "licence" => "Open Database License (ODbL) 1.0",
       "credit" => "© OpenStreetMap contributors"
     },
+    "jma_hist_kanogawa" => %{
+      "name" => "JMA, weather disasters: Kanogawa Typhoon, 26-28 September 1958",
+      "url" =>
+        "https://www.data.jma.go.jp/obd/stats/data/bosai/report/1958/19580926/19580926.html",
+      "licence" => @jma_terms,
+      "credit" => "Source: Japan Meteorological Agency website, edited"
+    },
+    "jma_hist_isewan" => %{
+      "name" => "JMA, weather disasters: Isewan Typhoon, 26-27 September 1959",
+      "url" =>
+        "https://www.data.jma.go.jp/obd/stats/data/bosai/report/1959/19590926/19590926.html",
+      "licence" => @jma_terms,
+      "credit" => "Source: Japan Meteorological Agency website, edited"
+    },
+    "operator_history" => %{
+      "name" =>
+        "Honda Mobilityland (Suzuka Circuit operator), company history; cited for dates, " <>
+          "not copied",
+      "url" => "https://www.honda-ml.co.jp/company/history/",
+      "licence" => "All rights reserved by the publisher; only dates and facts are cited",
+      "credit" => "Honda Mobilityland company history"
+    },
+    "f1_results" => %{
+      "name" =>
+        "Formula 1 race results by season (1987, 2004, 2010, 2014, 2019, 2024); cited for " <>
+          "race dates, not copied",
+      "url" => "https://www.formula1.com/en/results/2019/races",
+      "licence" => "All rights reserved by the publisher; only dates and facts are cited",
+      "credit" => "Formula 1 results archive, formula1.com"
+    },
     "jma_report" => %{
       "name" => "JMA disaster report: Typhoon Hagibis (No. 19), 10-13 October 2019",
       "url" => "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html",

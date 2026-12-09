@@ -1,0 +1,210 @@
+{
+  "about": "Story timeline. Each date is a fuzzy-date field value; date_check gives the precision to which the listed sources confirm it (none: from the story research).",
+  "events": [
+    {
+      "date": {
+        "circa": false,
+        "day": 26,
+        "month": 9,
+        "precision": "day",
+        "year": 1958
+      },
+      "date_check": "day",
+      "description": "Typhoon No. 22 of 1958 skirts the southern tip of the Izu Peninsula on the night of 26 September. The Kano River floods: 888 dead and 381 missing (JMA).",
+      "id": "kanogawa_typhoon",
+      "sources": ["jma_hist_kanogawa"],
+      "title": "The Kanogawa Typhoon floods the Izu Peninsula"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 26,
+        "month": 9,
+        "precision": "day",
+        "year": 1959
+      },
+      "date_check": "day",
+      "description": "Typhoon No. 15 of 1959 makes landfall west of Cape Shionomisaki around 18:00 on 26 September. A storm surge floods the Ise Bay coast: 4,697 dead and 401 missing (JMA).",
+      "id": "isewan_typhoon",
+      "sources": ["jma_hist_isewan"],
+      "title": "The Isewan Typhoon strikes Ise Bay"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": null,
+        "month": 12,
+        "precision": "month",
+        "year": 1959
+      },
+      "date_check": "none",
+      "description": "Honda's plan for a permanent racing circuit in Japan, the future Suzuka Circuit, is proposed.",
+      "id": "circuit_proposed",
+      "sources": [],
+      "title": "A racing circuit is proposed"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": null,
+        "month": null,
+        "precision": "year",
+        "year": 1962
+      },
+      "date_check": "none",
+      "description": "Dutch circuit designer John Hugenholtz draws the figure-of-eight layout, in which the track crosses over itself on a bridge.",
+      "id": "circuit_designed",
+      "sources": [],
+      "title": "The figure-of-eight layout is designed"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 20,
+        "month": 9,
+        "precision": "day",
+        "year": 1962
+      },
+      "date_check": "month",
+      "description": "The circuit in Suzuka, Mie Prefecture, near the Ise Bay coast, is completed. The original course is 6,004 m long.",
+      "id": "circuit_completed",
+      "sources": ["operator_history"],
+      "title": "Suzuka Circuit is completed"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 1,
+        "month": 11,
+        "precision": "day",
+        "year": 1987
+      },
+      "date_check": "day",
+      "description": "Suzuka hosts the Japanese Grand Prix for the first time.",
+      "id": "first_f1_race",
+      "sources": ["f1_results", "operator_history"],
+      "title": "Formula 1 races at Suzuka for the first time"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 10,
+        "month": 10,
+        "precision": "day",
+        "year": 2004
+      },
+      "date_check": "day",
+      "description": "Typhoon Ma-on forces the cancellation of Saturday's sessions. Qualifying runs on Sunday morning, and the race follows the same day.",
+      "id": "race_2004_ma_on",
+      "sources": ["f1_results"],
+      "title": "Typhoon Ma-on takes Saturday"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 10,
+        "month": 10,
+        "precision": "day",
+        "year": 2010
+      },
+      "date_check": "day",
+      "description": "Heavy rain postpones Saturday's qualifying to Sunday morning, hours before the race.",
+      "id": "qualifying_2010_rain",
+      "sources": ["f1_results"],
+      "title": "Rain postpones qualifying"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 5,
+        "month": 10,
+        "precision": "day",
+        "year": 2014
+      },
+      "date_check": "day",
+      "description": "The race is run in heavy rain and stopped after Jules Bianchi's accident. The FIA Accident Panel reported in December 2014.",
+      "id": "race_2014_heavy_rain",
+      "sources": ["f1_results"],
+      "title": "A race in heavy rain"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 12,
+        "month": 10,
+        "precision": "day",
+        "year": 2019
+      },
+      "date_check": "day",
+      "description": "With Typhoon Hagibis approaching, all of Saturday's track activity is cancelled, including final practice and qualifying. The storm makes landfall on the Izu Peninsula that evening.",
+      "id": "saturday_cancelled_2019",
+      "sources": ["f1_results", "jma_report"],
+      "title": "Typhoon Hagibis takes Saturday"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 13,
+        "month": 10,
+        "precision": "day",
+        "year": 2019
+      },
+      "date_check": "day",
+      "description": "Qualifying runs on Sunday morning and the race in the afternoon. Sebastian Vettel takes pole in 1:27.064.",
+      "id": "qualifying_and_race_2019",
+      "sources": ["f1_results"],
+      "title": "Qualifying and the race on one Sunday"
+    },
+    {
+      "date": {
+        "circa": false,
+        "day": 7,
+        "month": 4,
+        "precision": "day",
+        "year": 2024
+      },
+      "date_check": "day",
+      "description": "The Japanese Grand Prix is held in spring, on 7 April, instead of in the autumn.",
+      "id": "race_2024_spring",
+      "sources": ["f1_results"],
+      "title": "The race moves to spring"
+    }
+  ],
+  "sources": {
+    "f1_results": {
+      "credit": "Formula 1 results archive, formula1.com",
+      "licence": "All rights reserved by the publisher; only dates and facts are cited",
+      "name": "Formula 1 race results by season (1987, 2004, 2010, 2014, 2019, 2024); cited for race dates, not copied",
+      "retrieved": "2026-12-08",
+      "url": "https://www.formula1.com/en/results/2019/races"
+    },
+    "jma_hist_isewan": {
+      "credit": "Source: Japan Meteorological Agency website, edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA, weather disasters: Isewan Typhoon, 26-27 September 1959",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/obd/stats/data/bosai/report/1959/19590926/19590926.html"
+    },
+    "jma_hist_kanogawa": {
+      "credit": "Source: Japan Meteorological Agency website, edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA, weather disasters: Kanogawa Typhoon, 26-28 September 1958",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/obd/stats/data/bosai/report/1958/19580926/19580926.html"
+    },
+    "jma_report": {
+      "credit": "Source: Japan Meteorological Agency website, edited",
+      "licence": "JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+      "name": "JMA disaster report: Typhoon Hagibis (No. 19), 10-13 October 2019",
+      "retrieved": "2026-12-08",
+      "url": "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html"
+    },
+    "operator_history": {
+      "credit": "Honda Mobilityland company history",
+      "licence": "All rights reserved by the publisher; only dates and facts are cited",
+      "name": "Honda Mobilityland (Suzuka Circuit operator), company history; cited for dates, not copied",
+      "retrieved": "2026-12-08",
+      "url": "https://www.honda-ml.co.jp/company/history/"
+    }
+  }
+}

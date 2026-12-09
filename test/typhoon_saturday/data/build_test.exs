@@ -15,7 +15,8 @@ defmodule TyphoonSaturday.Data.BuildTest do
     "storm-track-field" => :storm_track,
     "time-series-field" => :time_series,
     "geojson-field" => :geojson,
-    "lap-trace-field" => :lap_trace
+    "lap-trace-field" => :lap_trace,
+    "fuzzy-date-field" => :fuzzy_date
   }
 
   test "data/out holds exactly the freshly built files, byte for byte" do
@@ -76,8 +77,26 @@ defmodule TyphoonSaturday.Data.BuildTest do
         type = @plugin_types[field_type] do
       value = @rendered |> List.keyfind!(file, 0) |> elem(1) |> Jason.decode!()
 
-      assert PluginShapes.validate(type, value) == :ok, "#{file} (#{field_type})"
-      assert PluginShapes.entry_bytes_ok?(value), "#{file} is over the entry cap"
+      for value <- values_at(value, item_path(manifest, file)) do
+        assert PluginShapes.validate(type, value) == :ok, "#{file} (#{field_type})"
+        assert PluginShapes.entry_bytes_ok?(value), "#{file} is over the entry cap"
+      end
     end
   end
+
+  test "the timeline holds one fuzzy-date value per event" do
+    manifest = @rendered |> List.keyfind!("manifest.json", 0) |> elem(1) |> Jason.decode!()
+    item = Enum.find(manifest["items"], &(&1["file"] == "timeline.json"))
+
+    assert item["field_type"] == "fuzzy-date-field"
+    assert item["value_path"] == "events[].date"
+    assert item["kind"] == "edited"
+  end
+
+  defp item_path(manifest, file) do
+    manifest["items"] |> Enum.find(&(&1["file"] == file)) |> Map.get("value_path")
+  end
+
+  defp values_at(value, nil), do: [value]
+  defp values_at(value, "events[].date"), do: Enum.map(value["events"], & &1["date"])
 end

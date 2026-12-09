@@ -21,6 +21,7 @@ defmodule TyphoonSaturday.Data.Build do
     Places,
     Sources,
     StormTrack,
+    Timeline,
     TimeSeries
   }
 
@@ -39,7 +40,9 @@ defmodule TyphoonSaturday.Data.Build do
   @spec items(Path.t()) :: [item()]
   def items(raw_dir) do
     storm_items(raw_dir) ++
-      TimeSeries.items(raw_dir) ++ geometry_items(raw_dir) ++ lap_items(raw_dir)
+      TimeSeries.items(raw_dir) ++
+      geometry_items(raw_dir) ++
+      lap_items(raw_dir) ++ timeline_items(raw_dir)
   end
 
   @doc "Every output file as `{name, content}`, the manifest last."
@@ -205,6 +208,32 @@ defmodule TyphoonSaturday.Data.Build do
           }
         },
         value: model.value
+      }
+    ]
+  end
+
+  # -- timeline -----------------------------------------------------------------
+
+  defp timeline_items(raw) do
+    timeline = Timeline.build(raw)
+
+    [
+      %{
+        file: "timeline.json",
+        field_type: "fuzzy-date-field",
+        kind: "edited",
+        title: "Story timeline, 1958-2024",
+        sources: timeline["sources"] |> Map.keys() |> Enum.sort(),
+        notes: [
+          "Not one plugin value: each event's date is a fuzzy-date field value (value_path).",
+          "date_check gives the precision to which the listed sources confirm each date. The " <>
+            "1959 proposal and the 1962 design are from the story research, unconfirmed here; " <>
+            "for the completion only the month is confirmed (September 1962).",
+          "The Kanogawa and Isewan dates and tolls are read from the JMA pages in data/raw; " <>
+            "the F1 dates were checked against the formula1.com results pages."
+        ],
+        extra: %{"value_path" => "events[].date"},
+        value: timeline
       }
     ]
   end

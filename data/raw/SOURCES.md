@@ -65,6 +65,16 @@ Small copies of the public source files that `mix data.build` reads. They are ke
 - **Source:** Japan Meteorological Agency, past weather data search, station list pages for Kanagawa (prefecture 46) and Mie (53): `https://www.data.jma.go.jp/stats/etrn/select/prefecture.php?prec_no=NN&block_no=&year=2019&month=10&day=12&view=`. Read for the positions and elevations of Hakone (0390) and Yokkaichi (47684).
 - **Licence and credit:** as for the 10-minute pages.
 
+## Timeline
+
+### `jma/history/19580926.html`, `jma/history/19590926.html`
+
+- **Source:** Japan Meteorological Agency, "weather events that caused disasters" pages for the Kanogawa Typhoon (26-28 September 1958) <https://www.data.jma.go.jp/obd/stats/data/bosai/report/1958/19580926/19580926.html> and the Isewan Typhoon (26-27 September 1959) <https://www.data.jma.go.jp/obd/stats/data/bosai/report/1959/19590926/19590926.html>. The build reads each event's first day and its dead and missing (figures the pages quote from the Fire and Disaster Management white paper).
+- **Licence:** JMA website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0).
+- **Credit:** Source: Japan Meteorological Agency website, edited.
+
 ### Referenced, not copied
 
 - JMA disaster report "令和元年東日本台風（台風第19号）による大雨、暴風等" (10-13 October 2019), <https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html>: the landfall statement quoted in the JMA labels ("landfall on the Izu Peninsula shortly before 19:00 JST on 12 October"). Credit: Source: Japan Meteorological Agency website, edited.
+- Honda Mobilityland (the Suzuka Circuit operator), company history, <https://www.honda-ml.co.jp/company/history/>: confirms the circuit's completion in September 1962 (original course 6,004 m) and the first F1 Japanese Grand Prix at Suzuka in November 1987. All rights reserved by the publisher; only dates and facts are cited.
+- Formula 1 race results by season, <https://www.formula1.com/en/results/YEAR/races> for 1987, 2004, 2010, 2014, 2019 and 2024: the dates of the Japanese Grand Prix in those years (1 Nov 1987, 10 Oct 2004, 10 Oct 2010, 5 Oct 2014, 13 Oct 2019, 7 Apr 2024). All rights reserved by the publisher; only dates are cited.
