@@ -195,6 +195,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
               <figure class="note timeline" data-timeline={block.id} data-first={block.first} data-last={block.last}>
                 <figcaption class="record__caption">
                   <p class="record__title">{%for s <- block.title}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+                  <p class="timeline__key"><span class="rating" style="--rating: 0" aria-hidden="true"><span class="rating__value"></span></span><span class="timeline__key-text">{block.key}</span></p>
                 </figcaption>
                 <div class="timeline__body">
                   <svg class="timeline__axis" aria-hidden="true" focusable="false"></svg>
@@ -207,12 +208,14 @@ defmodule TyphoonSaturdayWeb.StoryPage do
                         {/if}
                         <span class="event__title">{event.title}</span>
                         <span class="event__text">{event.text}</span>
-                        <span class="event__rating"><span class="rating" style={event.rating_style} aria-hidden="true"><span class="rating__value"></span></span><span class="rating__number" aria-hidden="true">{event.rating}</span><span class="visually-hidden">{event.rating_text}</span></span>
+                        {%if event.rating}
+                          <span class="event__rating"><span class="rating" style={event.rating_style} aria-hidden="true"><span class="rating__value"></span></span><span class="rating__number" aria-hidden="true">{event.rating}</span><span class="visually-hidden">{event.rating_text}</span></span>
+                        {/if}
                       </li>
                     {/for}
                   </ol>
                 </div>
-                <p class="timeline__scale">Disruption to the race weekend:{%for step <- block.scale} <span class="timeline__step"><b>{step.value}</b> {step.meaning}</span>{/for}</p>
+                <p class="timeline__scale">Disruption ratings:{%for step <- block.scale} <span class="timeline__step"><b>{step.value}</b> {step.meaning}</span>{/for}</p>
                 <p class="record__source">{block.source}</p>
               </figure>
             {/if}

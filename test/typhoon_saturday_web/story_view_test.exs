@@ -125,6 +125,36 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
 
       assert bianchi.rating == 3
     end
+
+    test "chapter 6 prints each date only as precisely as our sources confirm it",
+         %{view: view} do
+      %{blocks: blocks} = chapter(view, "it-had-happened-before")
+      %{events: events} = List.last(blocks)
+      completed = Enum.find(events, &(&1.key == "circuit_completed"))
+
+      assert completed.date == "Sep 1962"
+      assert completed.precision == "month"
+      assert {completed.from, completed.to} == {"1962-09-01", "1962-09-30"}
+      assert completed.check == nil
+
+      proposed = Enum.find(events, &(&1.key == "circuit_proposed"))
+      assert proposed.check == "not confirmed by our sources"
+    end
+
+    test "chapter 6 rates only race weekends, and says what the rating is",
+         %{view: view} do
+      %{blocks: blocks} = chapter(view, "it-had-happened-before")
+      timeline = List.last(blocks)
+
+      assert timeline.key == "Disruption to the race weekend, our editorial rating, 1–5"
+      refute Enum.any?(timeline.scale, &(&1.value == 0))
+
+      for key <- ~w(kanogawa_typhoon circuit_completed race_2024_spring) do
+        assert Enum.find(timeline.events, &(&1.key == key)).rating == nil, key
+      end
+
+      assert Enum.find(timeline.events, &(&1.key == "saturday_cancelled_2019")).rating == 4
+    end
   end
 
   defp chapter(view, id), do: Enum.find(view.chapters, &(&1.id == id))

@@ -211,6 +211,16 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
                "The race is run in heavy rain and stopped after Jules Bianchi&#39;s accident. The FIA Accident Panel reported in December 2014."
     end
 
+    test "keys the timeline's rating under its heading and rates only race weekends",
+         %{html: html} do
+      timeline = section(html, ~s(data-timeline=))
+      [caption] = Regex.run(~r{<figcaption.*?</figcaption>}s, timeline)
+
+      assert caption =~ "Disruption to the race weekend, our editorial rating, 1–5"
+      assert timeline =~ ~s(<time class="event__date" datetime="1962-09">Sep 1962</time>)
+      assert length(Regex.scan(~r{class="event__rating"}, timeline)) == 5
+    end
+
     test "marks each note for the runtime", %{html: html} do
       assert section(html, ~s(id="where-the-storm-landed")) =~
                ~r{<div class="note" data-mark="p2"}

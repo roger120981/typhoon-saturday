@@ -33,7 +33,6 @@ defmodule TyphoonSaturdayWeb.Records do
   @lap_notice "Illustrative reconstruction, not official telemetry"
 
   @scale [
-    {0, "not a race-weekend event"},
     {3, "a session moved to another day, or the race stopped"},
     {4, "a full day of track activity cancelled"},
     {5, "the race cancelled"}
@@ -284,8 +283,9 @@ defmodule TyphoonSaturdayWeb.Records do
             if(typhoons?, do: " to a typhoon", else: "") <> ": #{years}"
         ),
       source:
-        "Dates: Formula 1 results archive, the Japan Meteorological Agency and Honda Mobilityland's company history. " <>
-          "Disruption: our editorial rating of the disruption to the race weekend, 0 to 5. It never measures casualties.",
+        "Dates: Formula 1 results archive, the Japan Meteorological Agency and Honda Mobilityland's company history, each given as precisely as they confirm it. " <>
+          "Disruption: our editorial rating of the disruption to the race weekend, 1 to 5; events that disrupted no race weekend are not rated. It never measures casualties.",
+      key: "Disruption to the race weekend, our editorial rating, 1–5",
       scale: for({value, meaning} <- @scale, do: %{value: value, meaning: meaning}),
       first: events |> hd() |> get_in(["date", "year"]),
       last: events |> List.last() |> get_in(["date", "year"]),
@@ -294,8 +294,8 @@ defmodule TyphoonSaturdayWeb.Records do
   end
 
   defp event(event) do
-    date = event["date"]
-    rating = event["disruption"] || 0
+    date = confirmed(event["date"], event["date_check"])
+    rating = rated(event["disruption"])
     {from, to} = span(date)
 
     %{
@@ -310,10 +310,23 @@ defmodule TyphoonSaturdayWeb.Records do
       from: from,
       to: to,
       rating: rating,
-      rating_text: "Disruption #{rating} of 5: #{meaning(rating)}",
-      rating_style: "--rating: #{rating}"
+      rating_text: rating && "Disruption #{rating} of 5: #{meaning(rating)}",
+      rating_style: rating && "--rating: #{rating}"
     }
   end
+
+  # A rating of 0 marks an event that was not a race weekend: it is not rated.
+  defp rated(rating) when rating in 1..5, do: rating
+  defp rated(_rating), do: nil
+
+  # The date as precisely as the sources confirm it: a day only the month of
+  # which is confirmed is printed as that month.
+  defp confirmed(%{"precision" => "day"} = date, "month"), do: %{date | "precision" => "month"}
+
+  defp confirmed(%{"precision" => precision} = date, "year") when precision in ~w(day month),
+    do: %{date | "precision" => "year"}
+
+  defp confirmed(date, _check), do: date
 
   defp date_label(%{"precision" => "day"} = date),
     do: circa(date) <> "#{date["day"]} #{month(date)} #{date["year"]}"
@@ -345,11 +358,9 @@ defmodule TyphoonSaturdayWeb.Records do
 
   defp span(%{"year" => y}), do: {"#{y}-01-01", "#{y}-12-31"}
 
-  # What the sources listed confirm, where it is less than the date given.
+  # A date the sources listed do not confirm at all is printed as given, and
+  # says so.
   defp check(_precision, "none"), do: "not confirmed by our sources"
-  defp check("day", "month"), do: "only the month confirmed"
-  defp check("day", "year"), do: "only the year confirmed"
-  defp check("month", "year"), do: "only the year confirmed"
   defp check(_precision, _check), do: nil
 
   defp meaning(rating) do
