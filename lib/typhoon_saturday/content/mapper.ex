@@ -49,6 +49,7 @@ defmodule TyphoonSaturday.Content.Mapper do
   @doc "Maps entries by content type to a bundle, or explains what is wrong."
   @spec bundle(%{String.t() => [map()]}) :: {:ok, Bundle.t()} | {:error, String.t()}
   def bundle(entries) when is_map(entries) do
+    entries = without_placeholders(entries)
     keys_by_id = keys_by_id(entries)
     datasets = datasets(entries)
     chapters = chapters(list(entries, "chapter"), keys_by_id, datasets)
@@ -69,6 +70,27 @@ defmodule TyphoonSaturday.Content.Mapper do
   end
 
   # -- story ----------------------------------------------------------------------
+
+  # Hologram before 0.13 fills its own `…_PLACEHOLDER` tokens into the rendered
+  # document by text replacement, so a token inside content could inject
+  # markup (GHSA-j232-gr87-p7h2). No string from the CMS keeps one: the marker
+  # is removed until none is left, so it cannot be reassembled from pieces.
+  @placeholder "_PLACEHOLDER"
+
+  defp without_placeholders(value) when is_binary(value) do
+    if String.contains?(value, @placeholder),
+      do: value |> String.replace(@placeholder, "") |> without_placeholders(),
+      else: value
+  end
+
+  defp without_placeholders(value) when is_list(value),
+    do: Enum.map(value, &without_placeholders/1)
+
+  defp without_placeholders(value) when is_map(value) and not is_struct(value),
+    do:
+      Map.new(value, fn {key, each} -> {without_placeholders(key), without_placeholders(each)} end)
+
+  defp without_placeholders(value), do: value
 
   defp story(entries, chapters) do
     data =

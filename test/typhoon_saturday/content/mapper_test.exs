@@ -23,6 +23,21 @@ defmodule TyphoonSaturday.Content.MapperTest do
   defp put_data(entries, type, key, field, value),
     do: update_entry(entries, type, key, &put_in(&1, ["data", field], value))
 
+  test "drops the renderer's placeholder tokens from every string", %{entries: entries} do
+    token = "$PAGE_PARAMS_JS_PLACEHOLDER"
+
+    entries =
+      entries
+      |> put_data("story", "story", "title", "Before #{token} after")
+      |> put_data("timeline_event", hd(entries["timeline_event"])["data"]["key"], "text", [
+        "x _PLACEHOLDER_PLACEHOLDER y"
+      ])
+
+    assert {:ok, bundle} = Mapper.bundle(entries)
+    assert bundle.story.title == "Before $PAGE_PARAMS_JS after"
+    refute inspect(bundle, limit: :infinity, printable_limit: :infinity) =~ "_PLACEHOLDER"
+  end
+
   test "maps the CMS's entries to the story, in chapter order", %{entries: entries} do
     assert {:ok, bundle} = Mapper.bundle(entries)
     story = bundle.story
