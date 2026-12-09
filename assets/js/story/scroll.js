@@ -24,3 +24,13 @@ export function subProgress(progress, from, to) {
   if (to <= from) return progress >= to ? 1 : 0;
   return Math.min(1, Math.max(0, (progress - from) / (to - from)));
 }
+
+// How far through the chapters the reader is, 0 to 1, for the progress rail
+// along the bar: the chapters passed and the part read of the current one.
+// `place` is `locate`'s; the first of the `count` sections is the cover,
+// which comes before any chapter.
+export function storyProgress(place, count) {
+  const chapters = count - 1;
+  if (!place || chapters < 1 || place.index < 1) return 0;
+  return Math.min(1, (place.index - 1 + place.progress) / chapters);
+}

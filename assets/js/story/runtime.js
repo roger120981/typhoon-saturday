@@ -34,7 +34,7 @@ import { createNarration } from "../narration/player.js";
 import { createUnitsSwitch } from "../units_switch.js";
 import { createDayscale } from "./dayscale.js";
 import { CAMERAS, chartState, showsReadout } from "./plan.js";
-import { locate } from "./scroll.js";
+import { locate, storyProgress } from "./scroll.js";
 
 const MAP_CID = "story-map";
 const READING_LINE = 0.5;
@@ -205,6 +205,8 @@ export async function start(doc = document) {
 
   const director = createDirector(map);
   const dayscale = createDayscale(doc.querySelector(".dayscale"));
+  const railFill = doc.querySelector("[data-rail-fill]");
+  let railAt = null;
   const units = createUnitsSwitch(doc, () => {
     layers.forEach((layer) => layer.refresh?.());
     draw();
@@ -354,6 +356,14 @@ export async function start(doc = document) {
     director.to(`${place.id}:${state.camera}`, camera, frameFor(place.id), reduced.matches);
 
     dayscale.update(state);
+
+    // The bar's rail fills as the reader goes through the chapters.
+    const at = storyProgress(place, sections.length).toFixed(4);
+    if (railFill && at !== railAt) {
+      railAt = at;
+      railFill.style.setProperty("--progress", at);
+    }
+
     draw();
   }
 
