@@ -267,12 +267,15 @@ export async function start(doc = document) {
       return { ...padding(0), top: bandTop({ inset, readout, height: box.height, bottom }), bottom };
     };
 
-    // The cover's title stands at the head of the chart: the camera fits
-    // below it.
+    // The cover's title stands at the head of the chart and its key in one
+    // line at the foot: the camera fits between them.
     const coverBand = () => {
       const title = doc.querySelector(".cover__title")?.getBoundingClientRect();
+      const strip = doc.querySelector(".cover__strip")?.getBoundingClientRect();
       const below = title ? title.bottom + scrollY - box.top + inset : inset;
-      return { ...padding(0), top: Math.min(Math.max(inset, Math.round(below)), box.height - 160) };
+      const above = strip?.height ? box.bottom - (strip.top + scrollY) + inset : inset;
+      const top = Math.min(Math.max(inset, Math.round(below)), box.height - 160);
+      return { ...padding(0), top, bottom: Math.min(Math.max(inset, Math.round(above)), box.height - top - 160) };
     };
 
     layout = {
@@ -299,12 +302,14 @@ export async function start(doc = document) {
     padding: layout.padding.narrow?.[id] ?? (id === "cover" ? layout.padding.cover : layout.padding.chapter),
   });
 
-  // On a phone the chapter's notes cross the chart: what they cover of it,
-  // on the sheet, for the chart's own notes to keep clear of.
+  // On a phone the text crosses the chart: what it covers of it, on the
+  // sheet (the cover's title and key, a chapter's notes), for the chart's
+  // lettering to keep clear of.
   const covered = () => {
     if (wide.matches || !place) return [];
     const { left, top } = layout.offset;
-    return [...sections[place.index].node.querySelectorAll(".note")]
+    const node = sections[place.index].node;
+    return [...node.querySelectorAll(place.id === "cover" ? ".cover__title, .cover__strip" : ".note")]
       .map((node) => node.getBoundingClientRect())
       .filter((rect) => rect.bottom > top && rect.top < top + layout.frame.height)
       .map((rect) => ({ left: rect.left - left, right: rect.right - left, top: rect.top - top, bottom: rect.bottom - top }));
@@ -324,16 +329,19 @@ export async function start(doc = document) {
     if (!state) return;
     const played = lapControl?.at(performance.now());
     const shown = played === null || played === undefined || state.lap === null ? state : { ...state, lap: played };
+    const cover = place?.id === "cover";
+    const hidden = state.ringNote || cover ? covered() : [];
     const env = {
       project,
       isWater,
       frame: layout.frame,
       band: frameFor(place?.id ?? "cover").padding,
-      covered: state.ringNote ? covered() : [],
+      covered: hidden,
       zoom: map.getZoom(),
       units: units.current(),
       reducedMotion: reduced.matches,
-      drawn: { taken: [], paths: [] },
+      // On the cover the labels keep off its title and key.
+      drawn: { taken: cover ? [...hidden] : [], paths: [] },
     };
     for (const layer of layers) layer.draw(shown, env);
     graticule.update(layout);

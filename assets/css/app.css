@@ -223,6 +223,15 @@ html:not(.js) .caption {
   pointer-events: none;
 }
 
+/* The top margin is paper, so the notes pass under it. */
+.chart-margin::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--margin-top);
+  background: var(--paper);
+}
+
 /* The basemap's credit, lettered in the bottom margin under the frame's
    left end, clear of the notes and of the day scale. */
 .chart-credit {
@@ -504,12 +513,12 @@ text.place--small {
   position: absolute;
   top: 0;
   left: 0;
-  width: min(17.5rem, calc(100vw - 2.5rem));
+  width: min(18.5rem, calc(100vw - 2.5rem));
   margin: 0;
   padding: 0.4375rem 0.625rem 0.5rem;
   background: var(--paper);
   border: 1px solid var(--ink);
-  font: 0.75rem / 1.45 var(--text);
+  font: 0.8125rem / 1.45 var(--text);
   color: var(--ink);
 }
 
@@ -589,16 +598,18 @@ text.place--small {
 /* The margin: running head, controls and the day scale                    */
 /* ---------------------------------------------------------------------- */
 
+/* The chrome stays above everything, the colophon included. The margin
+   band under it, where the graticule is lettered, is the margin layer's. */
 .chrome {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 5;
+  z-index: 8;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  height: var(--margin-top);
-  padding: 0 var(--margin-side) calc(var(--margin-top) - var(--chrome));
+  height: var(--chrome);
+  padding: 0 var(--margin-side);
   background: var(--paper);
   font-family: var(--lettering);
 }
@@ -932,11 +943,14 @@ text.place--small {
   z-index: 1;
 }
 
+/* Each note is ruled as the legend is, its left edge on the frame's
+   neatline, so no strip of chart is left between frame and note. */
 .note {
-  width: var(--column);
-  margin-left: var(--column-left);
+  width: calc(var(--column) + var(--column-left) - var(--margin-side));
+  margin-left: var(--margin-side);
   padding: 1.125rem 1.375rem 1.25rem;
   background: var(--sheet);
+  border: 1px solid var(--ink);
 }
 
 .copy {
@@ -962,21 +976,21 @@ text.place--small {
   display: none;
 }
 
-/* The cover */
+/* The cover: the title, then the legend, in the frame's left column, each
+   ruled and set on the neatline; the byline and notice follow as the first
+   note of the scroll. On a phone the first screen is the title and a key in
+   one line; the legend follows. */
 .cover {
   position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: 100svh;
-  padding: calc(var(--margin-top) + 1.25rem) 0 calc(var(--margin-bottom) + 1rem);
+  padding: var(--margin-top) 0 calc(var(--margin-bottom) + 2rem);
 }
 
 .cover__title {
-  align-self: center;
-  width: min(40rem, calc(100vw - 2 * var(--column-left)));
-  margin-left: var(--column-left);
+  width: min(42rem, calc(100vw - 2 * var(--margin-side)));
+  margin-left: var(--margin-side);
   padding: 1.5rem 1.75rem 1.75rem;
   background: var(--sheet);
+  border: 1px solid var(--ink);
 }
 
 .cover__heading {
@@ -998,19 +1012,21 @@ text.place--small {
   text-wrap: pretty;
 }
 
-.cover__margin {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem 1.5rem;
-  margin-left: var(--column-left);
-  margin-right: var(--column-left);
+.cover__strip {
+  display: none;
+}
+
+/* The legend hangs from the title block, the two sharing a rule. */
+.cover .legend {
+  margin: -1px 0 0 var(--margin-side);
 }
 
 .cover__notes {
-  width: min(20rem, 100%);
-  padding: 0.75rem 1rem;
+  width: min(24rem, calc(100vw - 2 * var(--margin-side)));
+  margin: 45svh 0 0 var(--margin-side);
+  padding: 0.875rem 1.125rem 1rem;
   background: var(--sheet);
+  border: 1px solid var(--ink);
   font-family: var(--lettering);
   font-size: var(--size-label);
   line-height: 1.5;
@@ -1098,7 +1114,7 @@ text.place--small {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 1rem;
-    width: min(46rem, 100%);
+    width: min(42rem, calc(100vw - 2 * var(--margin-side)));
   }
 
   .legend__title,
@@ -1242,7 +1258,7 @@ html:not(.js) .stage__run {
 
 .note--records {
   position: sticky;
-  bottom: calc(var(--margin-bottom) + 0.75rem);
+  bottom: var(--margin-bottom);
   padding-top: 1rem;
   padding-bottom: 1rem;
 }
@@ -1608,16 +1624,21 @@ html:not(.js) .timeline__axis {
 
 /* The colophon follows the last chapter as the chart's legend of sources:
    one narrow column, set small, its links ruled in pencil. */
+/* The colophon is a page after the chart: it rises over the sheet, its
+   margins and the day scale, in the flow of the page. */
 .colophon {
   position: relative;
-  z-index: 1;
-  width: min(38rem, calc(100vw - 2 * var(--column-left)));
-  margin: 0 0 calc(var(--margin-bottom) + 3rem) var(--column-left);
-  padding: 1.125rem 1.375rem 1.375rem;
-  background: var(--sheet);
-  border: 1px solid var(--ink);
-  font-size: 0.8125rem;
+  z-index: 7;
+  min-height: 100svh;
+  padding: calc(var(--chrome) + 2.5rem) var(--margin-side) 4rem;
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  font-size: 0.875rem;
   line-height: 1.55;
+}
+
+.colophon > * {
+  max-width: 72rem;
 }
 
 .colophon a {
@@ -1641,7 +1662,22 @@ html:not(.js) .timeline__axis {
 
 .colophon__grid {
   display: grid;
-  gap: 1.125rem;
+  gap: 1.5rem;
+}
+
+/* Two columns on a wide screen: the notices and the chart, then the
+   sources beside them. */
+@media (min-width: 52rem) {
+  .colophon__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+  }
+
+  .colophon__part--sources {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 .colophon__heading {
@@ -1735,26 +1771,74 @@ html:not(.js) .timeline__axis {
     white-space: nowrap;
   }
 
-  /* The cover: the title and dek, the chart below them, then the byline
-     and notice; the legend follows after more of the chart. */
+  /* The cover's first screen: a short title at the head of the chart and
+     the key in one line at its foot, the storm between them. */
   .cover {
-    display: block;
-    min-height: 0;
-    padding-bottom: 30svh;
+    padding: var(--margin-top) 0 30svh;
   }
 
-  .cover__margin {
-    display: block;
+  .cover__first {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100svh - var(--margin-top));
+    padding: 0 0 var(--margin-bottom);
+  }
+
+  .cover__title {
+    width: auto;
+    margin: 0 var(--margin-side);
+    padding: 0.75rem 0.875rem 0.875rem;
+  }
+
+  .cover__heading {
+    font-size: 1.625rem;
+    line-height: 1.08;
+  }
+
+  .cover__dek {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .cover__strip {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 var(--margin-side);
+    padding: 0.375rem 0.625rem;
+    background: var(--sheet);
+    border: 1px solid var(--ink);
+    font: 0.6875rem / 1.2 var(--lettering);
+    letter-spacing: 0.03em;
+  }
+
+  .strip__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+  }
+
+  .strip__item svg {
+    width: 1.5rem;
+    height: 0.75rem;
+    overflow: visible;
+  }
+
+  .cover .legend {
+    width: auto;
+    margin: 20svh var(--margin-side) 0;
   }
 
   .cover__notes {
     width: auto;
-    margin-top: 24svh;
+    margin: 30svh var(--margin-side) 0;
   }
 
-  .legend {
-    width: auto;
-    margin-top: 38svh;
+  .note {
+    width: calc(100vw - 2 * var(--margin-side));
   }
 
   .narration {
@@ -1852,6 +1936,7 @@ html:not(.js) .timeline__axis {
 
 @media print {
   .chart,
+  .chart-margin,
   .chrome,
   .dayscale,
   .listen {
@@ -1861,6 +1946,7 @@ html:not(.js) .timeline__axis {
   .note,
   .colophon {
     width: auto;
+    min-height: 0;
     margin: 0 0 1rem;
     padding: 0;
     border: 0;

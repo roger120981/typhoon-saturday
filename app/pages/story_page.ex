@@ -101,44 +101,45 @@ defmodule TyphoonSaturdayWeb.StoryPage do
     </aside>
     <main id="story" class="story" data-active-chapter={@active_chapter_id}>
       <section class="cover" data-section="cover" data-camera={@story.cover.camera} aria-labelledby="story-title">
-        <div class="cover__title">
-          <h1 id="story-title" class="cover__heading">{@story.cover.title}</h1>
-          <p class="cover__dek">{@story.cover.dek}</p>
+        <div class="cover__first">
+          <div class="cover__title">
+            <h1 id="story-title" class="cover__heading">{@story.cover.title}</h1>
+            <p class="cover__dek">{@story.cover.dek}</p>
+          </div>
+          <p class="cover__strip" aria-hidden="true"><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><path class="key-track" d="M1 10 12 6l11-4" /><circle class="key-fix" cx="12" cy="6" r="1.75" /></svg>Track</span><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><path class="key-ring" d="M4 6a8 4.5 0 1 0 16 0a8 4.5 0 1 0-16 0" /></svg>Wind rings</span><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><rect class="key-jma" x="8.5" y="2.5" width="7" height="7" /></svg>JMA</span><span class="strip__item"><svg viewBox="0 0 24 12" focusable="false"><path class="key-cross" d="M12 1.5v9M7.5 6h9" /></svg>Suzuka</span></p>
         </div>
-        <div class="cover__margin">
-          <div class="cover__notes">
-            {%if @story.cover.byline}
-              <p class="cover__byline">{@story.cover.byline}</p>
-            {/if}
-            {%if @story.cover.notice}
-              <p class="cover__notice">{%for s <- @story.cover.notice}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
-            {/if}
-          </div>
-          <div class="legend">
-            <h2 class="legend__title">Legend</h2>
-            <dl class="legend__items">
-              <div class="legend__item">
-                <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path class="key-track" d="M2 12 14 9l12-3 12-3" /><circle class="key-fix" cx="14" cy="9" r="2" /><circle class="key-fix" cx="26" cy="6" r="2" /></svg><span class="visually-hidden">Ink line with dots</span></dt>
-                <dd class="legend__text">Track: JTWC best track, a fix every 6 hours</dd>
-              </div>
-              <div class="legend__item">
-                <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path class="key-ring" d="M8 8a12 6.5 0 1 0 24 0a12 6.5 0 1 0-24 0" /><path class="key-ring" d="M14 8a6 3.5 0 1 0 12 0a6 3.5 0 1 0-12 0" /></svg><span class="visually-hidden">Closed rings</span></dt>
-                <dd class="legend__text">Wind rings, 34, 50 and 64 kt: JTWC, 1-minute sustained winds</dd>
-              </div>
-              <div class="legend__item">
-                <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><rect class="key-jma" x="16" y="4" width="8" height="8" /></svg><span class="visually-hidden">Open square</span></dt>
-                <dd class="legend__text">Milestones: JMA best track, 10-minute sustained winds</dd>
-              </div>
-              <div class="legend__item">
-                <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path class="key-cross" d="M20 3v10M15 8h10" /></svg><span class="visually-hidden">Cross</span></dt>
-                <dd class="legend__text">Suzuka Circuit</dd>
-              </div>
-            </dl>
-            {%if @story.rings_note}
-              <p class="legend__note" data-rings-note="note">{%for s <- @story.rings_note}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
-            {/if}
-            <p class="legend__sources">Times in JST (UTC+9). Data: JTWC, JMA, OpenStreetMap. Map: OpenFreeMap.</p>
-          </div>
+        <div class="legend">
+          <h2 class="legend__title">Legend</h2>
+          <dl class="legend__items">
+            <div class="legend__item">
+              <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path class="key-track" d="M2 12 14 9l12-3 12-3" /><circle class="key-fix" cx="14" cy="9" r="2" /><circle class="key-fix" cx="26" cy="6" r="2" /></svg><span class="visually-hidden">Ink line with dots</span></dt>
+              <dd class="legend__text">Track: JTWC best track, a fix every 6 hours</dd>
+            </div>
+            <div class="legend__item">
+              <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path class="key-ring" d="M8 8a12 6.5 0 1 0 24 0a12 6.5 0 1 0-24 0" /><path class="key-ring" d="M14 8a6 3.5 0 1 0 12 0a6 3.5 0 1 0-12 0" /></svg><span class="visually-hidden">Closed rings</span></dt>
+              <dd class="legend__text">Wind rings, 34, 50 and 64 kt: JTWC, 1-minute sustained winds</dd>
+            </div>
+            <div class="legend__item">
+              <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><rect class="key-jma" x="16" y="4" width="8" height="8" /></svg><span class="visually-hidden">Open square</span></dt>
+              <dd class="legend__text">Milestones: JMA best track, 10-minute sustained winds</dd>
+            </div>
+            <div class="legend__item">
+              <dt class="legend__key"><svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path class="key-cross" d="M20 3v10M15 8h10" /></svg><span class="visually-hidden">Cross</span></dt>
+              <dd class="legend__text">Suzuka Circuit</dd>
+            </div>
+          </dl>
+          {%if @story.rings_note}
+            <p class="legend__note" data-rings-note="note">{%for s <- @story.rings_note}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+          {/if}
+          <p class="legend__sources">Times in JST (UTC+9). Data: JTWC, JMA, OpenStreetMap. Map: OpenFreeMap.</p>
+        </div>
+        <div class="cover__notes">
+          {%if @story.cover.byline}
+            <p class="cover__byline">{@story.cover.byline}</p>
+          {/if}
+          {%if @story.cover.notice}
+            <p class="cover__notice">{%for s <- @story.cover.notice}{%if s.kind == :text}{s.text}{%else}<data class="fig" value={s.value} data-unit={s.unit}><span class="fig__us">{s.us}</span><span class="fig__paren"> (</span><span class="fig__orig">{s.original}</span><span class="fig__paren">)</span></data>{/if}{/for}</p>
+          {/if}
         </div>
       </section>
       {%for chapter <- @story.chapters}

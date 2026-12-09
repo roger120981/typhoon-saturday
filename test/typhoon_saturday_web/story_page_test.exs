@@ -22,6 +22,19 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
                "Unofficial. This is an independent editorial project. It is not associated in any way with the Formula 1 companies"
     end
 
+    test "keys the chart in one line under the title, and sets the byline after the legend",
+         %{html: html} do
+      cover = section(html, ~s(class="cover"))
+      [strip] = Regex.run(~r{<p class="cover__strip".*?</p>}s, cover)
+
+      assert strip =~ ~s(aria-hidden="true")
+      for key <- ["Track", "Wind rings", "JMA", "Suzuka"], do: assert(strip =~ key)
+
+      {legend_at, _} = :binary.match(cover, ~s(class="legend"))
+      {byline_at, _} = :binary.match(cover, ~s(class="cover__byline"))
+      assert legend_at < byline_at
+    end
+
     test "has a legend naming each agency and its averaging period", %{html: html} do
       legend = section(html, ~s(class="legend"))
 
