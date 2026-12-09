@@ -1,5 +1,5 @@
 // The story in the browser: where the reader is, what the chart shows
-// there, and the controls in the margin.
+// there, and the controls in the bar.
 //
 // Scrolling never goes through Hologram, where every action renders the
 // page again. One animation frame per change of scroll position reads
@@ -23,20 +23,18 @@
 
 import { bandTop, drawingBand } from "../chart/camera.js";
 import { createDirector } from "../chart/director.js";
-import { createGraticule } from "../chart/graticule_layer.js";
 import { createLapControl, createLapLayer, parseLap } from "../chart/lap.js";
 import { createPlaces } from "../chart/places.js";
 import { createStorm } from "../chart/storm.js";
 import { createSuzuka } from "../chart/suzuka.js";
 import { parseTrack } from "../chart/track.js";
-import { svg } from "../chart/svg.js";
 import { createRecords } from "../figures/records.js";
 import { createTimeline } from "../figures/timeline.js";
 import { createNarration } from "../narration/player.js";
 import { createUnitsSwitch } from "../units_switch.js";
 import { createDayscale } from "./dayscale.js";
 import { CAMERAS, chartState, showsReadout } from "./plan.js";
-import { locate } from "./scroll.js";
+import { locate, storyProgress } from "./scroll.js";
 
 const MAP_CID = "story-map";
 const READING_LINE = 0.5;
@@ -47,11 +45,11 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 // Hologram's first render adopts the server's page and removes what it does
 // not render itself, so nothing is drawn before it. holo_map boots the map
 // from an action, after that render: once the map's style is in, with its
-// graticule source, the page is Hologram's and the chart can be drawn.
+// water layer, the page is Hologram's and the chart can be drawn.
 async function ready() {
   for (;;) {
     const map = window.HoloMap?.map?.(MAP_CID);
-    if (map?.getSource("graticule")) return map;
+    if (map?.getLayer("water")) return map;
     await nextFrame();
   }
 }
@@ -70,16 +68,6 @@ function dataset(key) {
     );
   }
   return datasets.get(key);
-}
-
-function hatching(sheet) {
-  const defs = svg("defs", {}, sheet);
-  const pattern = svg(
-    "pattern",
-    { id: "hatch", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
-    defs,
-  );
-  svg("line", { class: "hatch-line", x1: 0, y1: 0, x2: 0, y2: 5 }, pattern);
 }
 
 async function layersFor(chart) {
@@ -206,7 +194,6 @@ export async function start(doc = document) {
   const chart = {
     sheet: doc.querySelector("[data-chart-sheet]"),
     notes: doc.querySelector("[data-chart-notes]"),
-    margin: doc.querySelector("[data-chart-margin]"),
     ringNote: doc.querySelector("[data-rings-note]"),
   };
   const windowNode = doc.querySelector(".chart__window");
@@ -216,11 +203,10 @@ export async function start(doc = document) {
     camera: JSON.parse(node.dataset.camera),
   }));
 
-  hatching(chart.sheet);
-
   const director = createDirector(map);
-  const graticule = createGraticule({ map, margin: chart.margin });
   const dayscale = createDayscale(doc.querySelector(".dayscale"));
+  const railFill = doc.querySelector("[data-rail-fill]");
+  let railAt = null;
   const units = createUnitsSwitch(doc, () => {
     layers.forEach((layer) => layer.refresh?.());
     draw();
@@ -344,7 +330,6 @@ export async function start(doc = document) {
       drawn: { taken: cover ? [...hidden] : [], paths: [] },
     };
     for (const layer of layers) layer.draw(shown, env);
-    graticule.update(layout);
   }
 
   function update() {
@@ -371,6 +356,14 @@ export async function start(doc = document) {
     director.to(`${place.id}:${state.camera}`, camera, frameFor(place.id), reduced.matches);
 
     dayscale.update(state);
+
+    // The bar's rail fills as the reader goes through the chapters.
+    const at = storyProgress(place, sections.length).toFixed(4);
+    if (railFill && at !== railAt) {
+      railAt = at;
+      railFill.style.setProperty("--progress", at);
+    }
+
     draw();
   }
 

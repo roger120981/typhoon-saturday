@@ -139,21 +139,49 @@ function timeRecord(node, { window, step, unit, domain, count = 4, gutter = 0 })
 
 const unitLabel = (unit, units) => (units === "us" ? { mm: "in", hPa: "inHg", "m/s": "mph", m: "ft" }[unit] : unit);
 
-// The line's head, with its label above it and to its left: two lines where
-// there is room above the head, else one. A record's lines only rise to
-// their heads (rain adds up), so above and to the left of a head is clear.
-function placeHead(plot, line, points, [name, value]) {
-  const last = points.at(-1);
-  show(line.head, Boolean(last));
-  if (!last) {
-    line.label.hide();
-    return;
+// Where to letter the heads of a record's lines: each above its head and to
+// its left, in two lines where there is room above, else in one. Where two
+// heads' labels would meet, the lowest head's label keeps its place and each
+// one above stands clear of the one below it. A label ends no nearer the
+// plot's left edge than its own length (`letter` px a character), so it
+// stays clear of the axis's figures. A record's lines only rise to their
+// heads (rain adds up), so above and to the left of a head is clear of its
+// own line. Returns each head's place, in order; null for a head not yet
+// drawn. Pure.
+const LETTER = 6.2;
+const GAP = 2;
+
+export function headLabels(heads, { left, right, top }, { letter = LETTER } = {}) {
+  const places = heads.map(() => null);
+  const lowestFirst = heads.flatMap((head, i) => (head ? [i] : [])).sort((a, b) => heads[b].y - heads[a].y);
+  // The top of the label placed below, which the next one keeps above.
+  let ceiling = Infinity;
+  for (const i of lowestFirst) {
+    const { x, y, lines: [name, value] } = heads[i];
+    const two = Math.min(y - 20, ceiling - GAP - 3 - LINE);
+    const lines = two - 9 >= top ? [name, value] : [`${name} ${value}`];
+    const baseline = lines.length === 2 ? two : Math.max(top + 9, Math.min(y - 6, ceiling - GAP - 3));
+    const width = Math.max(...lines.map((line) => line.length)) * letter;
+    places[i] = { x: Math.min(Math.max(left + width, x - 5), right), y: baseline, lines };
+    ceiling = baseline - 9;
   }
-  const [hx, hy] = last;
-  set(line.head, { cx: hx.toFixed(1), cy: hy.toFixed(1) });
-  const x = Math.min(Math.max(plot.left() + 150, hx - 5), plot.right());
-  if (hy - 22 >= plot.top()) line.label.place(x, hy - 20, [name, value]);
-  else line.label.place(x, hy - 6, [`${name} ${value}`]);
+  return places;
+}
+
+// Each line's head, and its label where `headLabels` puts it.
+function placeHeads(plot, entries) {
+  const heads = entries.map(({ line, points, lines }) => {
+    const last = points.at(-1);
+    show(line.head, Boolean(last));
+    if (last) set(line.head, { cx: last[0].toFixed(1), cy: last[1].toFixed(1) });
+    return last ? { x: last[0], y: last[1], lines } : null;
+  });
+  const places = headLabels(heads, { left: plot.left(), right: plot.right(), top: plot.top() });
+  entries.forEach(({ line }, i) => {
+    const place = places[i];
+    if (place) line.label.place(place.x, place.y, place.lines);
+    else line.label.hide();
+  });
 }
 
 // Names in the plot's right-hand gutter, level with where each line ends,
@@ -188,11 +216,12 @@ function rainRecord(node, window, data) {
 
       const hakonePoints = line(hakone);
       set(far.path, { d: pathOf(hakonePoints) });
-      placeHead(frame.plot, far, hakonePoints, ["Hakone", shown(value(hakone), "mm", units)]);
-
       const nearPoints = line(yokkaichi);
       set(near.path, { d: pathOf(nearPoints) });
-      placeHead(frame.plot, near, nearPoints, ["Yokkaichi, near the circuit", shown(value(yokkaichi), "mm", units)]);
+      placeHeads(frame.plot, [
+        { line: far, points: hakonePoints, lines: ["Hakone", shown(value(hakone), "mm", units)] },
+        { line: near, points: nearPoints, lines: ["Yokkaichi, near the circuit", shown(value(yokkaichi), "mm", units)] },
+      ]);
 
       frame.cursor(time);
     },
