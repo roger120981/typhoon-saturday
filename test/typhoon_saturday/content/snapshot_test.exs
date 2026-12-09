@@ -42,8 +42,12 @@ defmodule TyphoonSaturday.Content.SnapshotTest do
 
     assert decoded["format"] == 1
 
-    assert %{"id" => "seed:chapter:" <> _, "status" => "published", "data" => _, "relations" => _} =
+    # Ids are "seed:..." in a snapshot built from the seed and the CMS's own
+    # ids in one read back from the CMS.
+    assert %{"id" => id, "status" => "published", "data" => _, "relations" => _} =
              hd(decoded["entries"]["chapter"])
+
+    assert is_binary(id) and id != ""
 
     refute snapshot =~ ~r/cms_[0-9a-f]{8}/
   end
