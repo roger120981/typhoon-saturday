@@ -68,16 +68,20 @@ defmodule TyphoonSaturdayWeb.VisitCounterTest do
       end)
     end
 
-    test "loads the counter's script, deferred, when it is configured", %{conn: conn} do
+    test "loads the counter's script, deferred, with the page's nonce, when it is configured",
+         %{conn: conn} do
       Application.put_env(:typhoon_saturday, :visit_counter,
         script_url: @script_url,
         website_id: @website_id
       )
 
-      [head] = Regex.run(~r{<head>.*</head>}s, conn |> get("/") |> html_response(200))
+      conn = get(conn, "/")
+      [head] = Regex.run(~r{<head>.*</head>}s, html_response(conn, 200))
+      [policy] = get_resp_header(conn, "content-security-policy")
+      [nonce] = Regex.run(~r{'nonce-([^']+)'}, policy, capture: :all_but_first)
 
       assert head =~
-               ~s(<script defer src="#{@script_url}" data-website-id="#{@website_id}"></script>)
+               ~s(<script nonce="#{nonce}" defer src="#{@script_url}" data-website-id="#{@website_id}"></script>)
     end
 
     test "loads no counter when none is configured", %{conn: conn} do

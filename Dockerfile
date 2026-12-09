@@ -14,8 +14,8 @@ ARG RUNNER_IMAGE="docker.io/debian:${DEBIAN_VERSION}"
 
 FROM ${BUILDER_IMAGE} AS builder
 
-# Node.js (Debian trixie ships 20) and npm: Hologram bundles the pages with
-# esbuild from npm, and MapLibre is an npm package.
+# Node.js (Debian trixie ships 20) and npm, for MapLibre, an npm package.
+# Hologram downloads its own esbuild from the npm registry when it compiles.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends build-essential git nodejs npm \
   && rm -rf /var/lib/apt/lists/*

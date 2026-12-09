@@ -43,8 +43,8 @@ defmodule TyphoonSaturday.MixProject do
     [
       {:phoenix, "~> 1.8.15"},
       {:phoenix_html, "~> 4.1"},
-      {:hologram, "~> 0.12.11"},
-      {:holo_map, "~> 0.4"},
+      {:hologram, "~> 0.13"},
+      {:holo_map, "~> 0.5.1"},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
