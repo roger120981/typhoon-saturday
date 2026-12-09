@@ -1,0 +1,101 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [136.5327, 34.8437],
+        "type": "Point"
+      },
+      "properties": {
+        "approximate": false,
+        "id": "suzuka_circuit",
+        "kind": "circuit",
+        "name": "Suzuka Circuit",
+        "note": "Centre of the bounding box of OSM relation 284570, rounded to 4 decimals.",
+        "source": "© OpenStreetMap contributors, ODbL 1.0"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [136.58, 34.94],
+        "type": "Point"
+      },
+      "properties": {
+        "approximate": false,
+        "elevation_m": 55.1,
+        "id": "yokkaichi_station",
+        "kind": "weather_station",
+        "name": "Yokkaichi weather station (JMA 47684)",
+        "note": "Position from the JMA station list, given to 0.1 arc-minute (about 0.2 km).",
+        "source": "Japan Meteorological Agency website, edited"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [139.041667, 35.221667],
+        "type": "Point"
+      },
+      "properties": {
+        "approximate": false,
+        "elevation_m": 855.0,
+        "id": "hakone_station",
+        "kind": "weather_station",
+        "name": "Hakone AMeDAS station (JMA 0390)",
+        "note": "Position from the JMA station list, given to 0.1 arc-minute (about 0.2 km).",
+        "source": "Japan Meteorological Agency website, edited"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [139.0, 34.9333],
+        "type": "Point"
+      },
+      "properties": {
+        "approximate": true,
+        "id": "landfall_izu",
+        "jma_landfall_indicator_fix": [138.7, 34.6],
+        "kind": "landfall",
+        "name": "Hagibis landfall, Izu Peninsula",
+        "note": "Approximate. JMA reports landfall on the Izu Peninsula shortly before 19:00 JST on 12 October 2019. The point is the JMA best track interpolated linearly to 19:00 JST (10:00 UTC) between its 09 and 12 UTC fixes; best-track positions have 0.1 degree precision. The 09 UTC fix carries the landfall indicator.",
+        "source": "Japan Meteorological Agency (RSMC Tokyo) best track data, edited",
+        "time": "2019-10-12T10:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [138.312864, 36.72745],
+        "type": "Point"
+      },
+      "properties": {
+        "approximate": true,
+        "id": "tategahana_gauge",
+        "kind": "river_gauge",
+        "name": "Tategahana water-level gauge, Chikuma River",
+        "note": "Approximate: the OSM node of the Tategahana district of Nakano (place=quarter), about a kilometre or less from the gauge. No public source with the gauge's coordinates was used.",
+        "osm_node": 8671903382,
+        "source": "© OpenStreetMap contributors, ODbL 1.0"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [138.271756, 36.684468],
+        "type": "Point"
+      },
+      "properties": {
+        "approximate": true,
+        "id": "hoyasu_levee_breach",
+        "kind": "levee_breach",
+        "name": "Chikuma River levee breach, Hoyasu (Nagano)",
+        "note": "Approximate: the OSM node of the Hoyasu district of Nagano (place=quarter). The breach was in the left-bank levee of the Chikuma River at about kilometre 57.5 (MLIT), at the eastern edge of the district.",
+        "osm_node": 9106379270,
+        "source": "© OpenStreetMap contributors, ODbL 1.0"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}

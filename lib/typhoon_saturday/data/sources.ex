@@ -57,6 +57,22 @@ defmodule TyphoonSaturday.Data.Sources do
           "compatible with CC BY 4.0)",
       "credit" => "Source: MLIT Chikuma River Office flash report, edited"
     },
+    "jma_stations" => %{
+      "name" =>
+        "JMA past weather data, station list pages for Kanagawa and Mie (station positions)",
+      "url" =>
+        "https://www.data.jma.go.jp/stats/etrn/select/prefecture.php?prec_no=53&block_no=&year=2019&month=10&day=12&view=",
+      "licence" => @jma_terms,
+      "credit" => "Source: Japan Meteorological Agency website, edited"
+    },
+    "osm" => %{
+      "name" =>
+        "OpenStreetMap via the Overpass API: relation 284570 (Suzuka circuit) with its member " <>
+          "ways, way 184422099 (pit building), place nodes in Nagano",
+      "url" => "https://www.openstreetmap.org/relation/284570",
+      "licence" => "Open Database License (ODbL) 1.0",
+      "credit" => "© OpenStreetMap contributors"
+    },
     "jma_report" => %{
       "name" => "JMA disaster report: Typhoon Hagibis (No. 19), 10-13 October 2019",
       "url" => "https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html",

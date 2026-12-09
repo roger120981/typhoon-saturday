@@ -11,7 +11,17 @@ defmodule TyphoonSaturday.Data.Build do
   raw files always give the same bytes.
   """
 
-  alias TyphoonSaturday.Data.{JmaBestTrack, Json, Jtwc, Sources, StormTrack, TimeSeries}
+  alias TyphoonSaturday.Data.{
+    Circuit,
+    ClosestApproach,
+    JmaBestTrack,
+    Json,
+    Jtwc,
+    Places,
+    Sources,
+    StormTrack,
+    TimeSeries
+  }
 
   @type item :: %{
           file: String.t(),
@@ -27,7 +37,7 @@ defmodule TyphoonSaturday.Data.Build do
   @doc "Every output item built from `raw_dir`."
   @spec items(Path.t()) :: [item()]
   def items(raw_dir) do
-    storm_items(raw_dir) ++ TimeSeries.items(raw_dir)
+    storm_items(raw_dir) ++ TimeSeries.items(raw_dir) ++ geometry_items(raw_dir)
   end
 
   @doc "Every output file as `{name, content}`, the manifest last."
@@ -35,7 +45,7 @@ defmodule TyphoonSaturday.Data.Build do
   def render(raw_dir) do
     items = items(raw_dir)
     files = Enum.map(items, &{&1.file, Json.encode!(&1.value)})
-    files ++ [{"manifest.json", Json.encode!(manifest(items, files))}]
+    files ++ [{"manifest.json", Json.encode!(manifest(items, files, estimates(raw_dir)))}]
   end
 
   @doc "Renders and writes every file to `out_dir`; returns `{name, bytes}` per file."
@@ -95,15 +105,101 @@ defmodule TyphoonSaturday.Data.Build do
     ]
   end
 
+  # -- geometry -----------------------------------------------------------------
+
+  defp geometry_items(raw) do
+    [
+      %{
+        file: "suzuka_circuit.geojson",
+        field_type: "geojson-field",
+        kind: "derived",
+        title: "Suzuka circuit centreline (one closed lap) and pit lane",
+        sources: ["osm"],
+        notes: [
+          "Centreline stitched from the 40 oneway track ways of OSM relation 284570 in driving " <>
+            "direction; coordinates are OSM vertices, plus the inserted start/finish point.",
+          "Start/finish is approximate (OSM has no control-line element): the point of the main " <>
+            "straight nearest to the centroid of the OSM Pit Building."
+        ],
+        extra: %{},
+        value: raw |> Circuit.load() |> Circuit.geojson()
+      },
+      %{
+        file: "places.geojson",
+        field_type: "geojson-field",
+        kind: "derived",
+        title: "Story places: circuit, JMA stations, landfall, Tategahana gauge, Hoyasu breach",
+        sources: ["osm", "jma_stations", "jma_besttrack", "jma_report", "mlit_chikuma"],
+        notes: [
+          "Each feature's properties say where its position comes from; landfall, Tategahana " <>
+            "and Hoyasu are approximate."
+        ],
+        extra: %{},
+        value: Places.geojson(raw)
+      }
+    ]
+  end
+
+  # -- estimates ----------------------------------------------------------------
+
+  defp estimates(raw) do
+    osm = Circuit.load(raw)
+    centre = Circuit.centre(osm)
+    jtwc = raw |> Path.join("jtwc/bwp202019.dat") |> File.read!() |> Jtwc.parse()
+
+    jma =
+      raw
+      |> Path.join("jma/besttrack/bst_1919_hagibis.txt")
+      |> File.read!()
+      |> JmaBestTrack.parse()
+
+    %{
+      "closest_approach" => %{
+        "description" =>
+          "Estimate: closest approach of the centre of Typhoon Hagibis to the Suzuka circuit " <>
+            "centre on 12 October 2019.",
+        "point" => Tuple.to_list(centre),
+        "method" =>
+          "Best-track positions interpolated linearly in latitude and longitude, sampled every " <>
+            "minute; great-circle distance on a sphere of radius 6371.0088 km.",
+        "precision" =>
+          "Best-track positions are given to 0.1 degree (about 11 km) and the minimum is flat, " <>
+            "so the distance is good to about 10 km and the time to about half an hour.",
+        "jtwc" => approach(Enum.map(jtwc, &{&1.time, &1.lng, &1.lat}), centre),
+        "jma" => approach(Enum.map(jma.records, &{&1.time, &1.lng, &1.lat}), centre)
+      }
+    }
+  end
+
+  defp approach(track, point) do
+    nearest = ClosestApproach.estimate(track, point)
+    {from, to} = ClosestApproach.window(track, point, 1.0)
+    {lng, lat} = nearest.position
+
+    %{
+      "distance_km" => round(nearest.distance_km),
+      "time_utc" => DateTime.to_iso8601(nearest.time),
+      "time_jst" => jst(nearest.time),
+      "position" => [Float.round(lng, 4), Float.round(lat, 4)],
+      "within_1_km_utc" => [DateTime.to_iso8601(from), DateTime.to_iso8601(to)]
+    }
+  end
+
+  defp jst(time) do
+    local = time |> DateTime.to_naive() |> NaiveDateTime.add(9, :hour)
+    NaiveDateTime.to_iso8601(local) <> "+09:00"
+  end
+
   # -- manifest -----------------------------------------------------------------
 
-  defp manifest(items, files) do
+  defp manifest(items, files, estimates) do
     sizes = Map.new(files, fn {file, content} -> {file, byte_size(content)} end)
 
     %{
       "about" =>
         "Prepared data for the story \"The Weekend the Typhoon Took Saturday\". " <>
           "Generated by `mix data.build` from data/raw; do not edit by hand.",
+      "estimates" => estimates,
       "sources" =>
         items
         |> Enum.flat_map(&(&1.sources ++ Map.get(&1.extra, "checked_against", [])))

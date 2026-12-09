@@ -1,0 +1,114 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-09T00:54:50Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 980244528,
+  "lat": 36.6832555,
+  "lon": 138.2678864,
+  "tags": {
+    "highway": "traffic_signals",
+    "name": "穂保"
+  }
+},
+{
+  "type": "node",
+  "id": 1095669084,
+  "lat": 36.7314344,
+  "lon": 138.3071473,
+  "tags": {
+    "name": "立ヶ花",
+    "name:en": "Tategahana",
+    "name:ja": "立ヶ花",
+    "name:ja_rm": "Tategahana",
+    "name:ko": "다테가하나",
+    "railway": "station",
+    "wikidata": "Q7687990",
+    "wikipedia": "ja:立ヶ花駅"
+  }
+},
+{
+  "type": "node",
+  "id": 4729146683,
+  "lat": 36.7317029,
+  "lon": 138.3139679,
+  "tags": {
+    "highway": "traffic_signals",
+    "name": "立ヶ花",
+    "name:en": "Tategahana",
+    "traffic_signals": "signal"
+  }
+},
+{
+  "type": "node",
+  "id": 8671903382,
+  "lat": 36.7274500,
+  "lon": 138.3128640,
+  "tags": {
+    "name": "大字立ケ花",
+    "name:en": "Tategahana",
+    "name:id": "Tategahana",
+    "name:ja": "大字立ケ花",
+    "name:ja-Hira": "たてがはな",
+    "place": "quarter"
+  }
+},
+{
+  "type": "node",
+  "id": 9106318697,
+  "lat": 36.5669700,
+  "lon": 138.2813330,
+  "tags": {
+    "name": "若穂保科",
+    "name:en": "Wakaho-Hoshina",
+    "name:id": "Wakaho-Hoshina",
+    "name:ja": "若穂保科",
+    "name:ja-Hira": "わかほほしな",
+    "place": "quarter"
+  }
+},
+{
+  "type": "node",
+  "id": 9106379270,
+  "lat": 36.6844680,
+  "lon": 138.2717560,
+  "tags": {
+    "name": "大字穂保",
+    "name:en": "Hoyasu",
+    "name:id": "Hoyasu",
+    "name:ja": "大字穂保",
+    "name:ja-Hira": "ほやす",
+    "place": "quarter"
+  }
+},
+{
+  "type": "node",
+  "id": 12757365314,
+  "lat": 36.5880622,
+  "lon": 138.2544037,
+  "tags": {
+    "name": "若穂保科",
+    "place": "quarter"
+  }
+},
+{
+  "type": "way",
+  "id": 357763160,
+  "center": {
+    "lat": 36.7365789,
+    "lon": 138.3069119
+  },
+  "tags": {
+    "landuse": "industrial",
+    "name": "ふるさと石産 立ヶ花プラント"
+  }
+}
+
+  ]
+}

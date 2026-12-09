@@ -42,6 +42,29 @@ Small copies of the public source files that `mix data.build` reads. They are ke
 - **Licence:** MLIT website terms of use (Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0).
 - **Credit:** Source: MLIT Chikuma River Office flash report, edited.
 
+## Circuit and places
+
+### `osm/suzuka_relation_284570.json`
+
+- **Source:** OpenStreetMap, relation 284570 "Suzuka International Racing Course" <https://www.openstreetmap.org/relation/284570> with the geometry of its 41 member ways (40 track ways and the pit lane, way 120917578), an Overpass API response in JSON with `out geom` (OSM base timestamp 2026-12-08T23:56:49Z).
+- **Licence:** Open Database License (ODbL) 1.0.
+- **Credit:** © OpenStreetMap contributors.
+
+### `osm/suzuka_pit_building_184422099.json`
+
+- **Source:** OpenStreetMap, way 184422099 "Pit Building" (ピットビル), from the Overpass API query `[out:json];way(184422099);out geom;` (OSM base timestamp 2026-12-09T00:55:51Z). Used to place the start/finish line, which has no element of its own in OSM.
+- **Licence and credit:** as above.
+
+### `osm/nagano_places.json`
+
+- **Source:** OpenStreetMap features named 立ヶ花/立ケ花 (Tategahana), 穂保 (Hoyasu) or containing 決壊 (breach) in the box 36.55-36.85 N, 138.15-138.45 E, from the Overpass API query `[out:json];nwr["name"~"立ヶ花|立ケ花|穂保|決壊"](36.55,138.15,36.85,138.45);out tags center;` (OSM base timestamp 2026-12-09T00:54:50Z). OSM has no node for the Tategahana gauge or the Hoyasu breach; the district nodes are used as approximate positions.
+- **Licence and credit:** as above.
+
+### `jma/amedas/stations_pref46_kanagawa.html`, `jma/amedas/stations_pref53_mie.html`
+
+- **Source:** Japan Meteorological Agency, past weather data search, station list pages for Kanagawa (prefecture 46) and Mie (53): `https://www.data.jma.go.jp/stats/etrn/select/prefecture.php?prec_no=NN&block_no=&year=2019&month=10&day=12&view=`. Read for the positions and elevations of Hakone (0390) and Yokkaichi (47684).
+- **Licence and credit:** as for the 10-minute pages.
+
 ### Referenced, not copied
 
 - JMA disaster report "令和元年東日本台風（台風第19号）による大雨、暴風等" (10-13 October 2019), <https://www.data.jma.go.jp/stats/data/bosai/report/2019/20191012/20191012.html>: the landfall statement quoted in the JMA labels ("landfall on the Izu Peninsula shortly before 19:00 JST on 12 October"). Credit: Source: Japan Meteorological Agency website, edited.
