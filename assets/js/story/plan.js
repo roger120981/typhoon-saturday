@@ -64,6 +64,10 @@ const PLANS = {
     approach: true,
     ringNote: true,
     milestonesBefore: LANDFALL_LINE,
+    // The weather stations of its records, Yokkaichi and Hakone; on a
+    // phone they would crowd the circuit's name, and are not marked.
+    places: "stations",
+    placesNarrow: false,
   },
   "where-the-storm-landed": {
     time: [[0, LANDFALL], ["stage:start", LANDFALL], ["stage:end", CHIKUMA_RECORD]],
@@ -166,7 +170,7 @@ export function chartState(sectionId, progress, { finished = false, marks = {}, 
     rings: stage.rings ?? plan.rings ?? true,
     approach: plan.approach ?? false,
     ringNote: plan.ringNote ?? false,
-    places: plan.places ?? false,
+    places: (narrow && "placesNarrow" in plan ? plan.placesNarrow : plan.places) ?? false,
     milestones: !plan.places,
     milestonesBefore: plan.milestonesBefore ?? Infinity,
     called: time >= CALL_TIME,

@@ -116,7 +116,7 @@ test("chapter 4 runs from the landfall to the Chikuma's record, 03:20 on Sunday"
   assert.equal(chikuma.camera, "chikuma");
   assert.equal(record.time, at("2019-10-12T18:20:00Z")); // Sun 03:20 JST
   assert.equal(chartState("where-the-storm-landed", 1, { marks }).time, record.time);
-  assert.equal(chartState("saturday-the-empty-circuit", 0.5).places, false);
+  assert.equal(chartState("saturday-the-empty-circuit", 0.5).places, "stations");
 });
 
 test("chapter 5 runs the reconstructed lap over its pinned record", () => {
@@ -183,4 +183,13 @@ test("chapter 3 notes by the wind rings what they are", () => {
   assert.equal(chartState("saturday-the-empty-circuit", 0.5).ringNote, true);
   assert.equal(chartState("a-storm-the-size-of-a-country", 0.5).ringNote, false);
   assert.equal(chartState("where-the-storm-landed", 0.1).ringNote, false);
+});
+
+test("chapter 3 marks the two weather stations its records come from", () => {
+  assert.equal(chartState("saturday-the-empty-circuit", 0.3).places, "stations");
+  assert.equal(chartState("where-the-storm-landed", 0.1).places, true);
+  assert.equal(chartState("friday-the-call", 0.5).places, false);
+  // On a phone the stations would crowd the circuit's name: not marked.
+  assert.equal(chartState("saturday-the-empty-circuit", 0.3, { narrow: true }).places, false);
+  assert.equal(chartState("where-the-storm-landed", 0.1, { narrow: true }).places, true);
 });

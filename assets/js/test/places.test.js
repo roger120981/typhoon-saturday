@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { approachBand, approachCallout, approachLettering, readableAngle, struckName } from "../chart/places.js";
+import { approachBand, approachCallout, approachLettering, placeName, readableAngle, struckName } from "../chart/places.js";
 
 test("letters a dimension line so it reads left to right, whichever way it runs", () => {
   assert.equal(readableAngle([0, 0], [10, 0]), 0);
@@ -42,4 +42,12 @@ test("on a narrow chart the closest approach is lettered as a callout of two lev
   const taken = [{ left: 0, right: 345, top: 310, bottom: 380 }];
   const above = approachCallout([170, 300], 250, frame, taken);
   assert.ok(above.box.bottom < 300);
+});
+
+test("chapter 3 names the weather stations, chapter 4 the places struck", () => {
+  assert.equal(placeName("yokkaichi_station", "stations", false, "us"), "Yokkaichi weather station");
+  assert.equal(placeName("hakone_station", "stations", false, "us"), "Hakone weather station");
+  assert.equal(placeName("landfall_izu", "stations", true, "us"), null);
+  assert.equal(placeName("landfall_izu", true, true, "us"), "Landfall, about 19:00 JST");
+  assert.equal(placeName("yokkaichi_station", true, false, "us"), null);
 });

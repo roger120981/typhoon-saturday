@@ -1203,6 +1203,12 @@ text.place--small {
   margin-top: var(--beat);
 }
 
+/* A chapter's transcript hangs from its last note, the two sharing a rule,
+   so it never stands alone on the chart. */
+.chapter > .note + .transcript {
+  margin-top: -1px;
+}
+
 .chapter__title {
   margin: 0 0 0.75rem;
   color: var(--ink);
@@ -1994,5 +2000,9 @@ html:not(.js) .timeline__axis {
 
   .chapter > .note + .note {
     margin-top: 0;
+  }
+
+  .chapter > .note + .transcript {
+    margin-top: -1px;
   }
 }

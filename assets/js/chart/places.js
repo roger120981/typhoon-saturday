@@ -1,6 +1,7 @@
 // What the chart marks beside the storm: its closest approach to the
 // circuit, drawn as a dimension line once the chart reaches it (chapter 3),
-// and the places it struck (chapter 4): the landfall on the Izu Peninsula,
+// the weather stations of chapter 3's records, Yokkaichi and Hakone, and
+// the places it struck (chapter 4): the landfall on the Izu Peninsula,
 // Hakone's record rain, and on the Chikuma the Tategahana gauge and the
 // levee breach at Hoyasu. Landfall and breach are in red; a position the
 // `places` layer gives as approximate says so in its label.
@@ -186,6 +187,16 @@ const STRUCK = {
   hoyasu_levee_breach: { mark: "breach", warning: true, name: () => "Levee breach, Hoyasu" },
 };
 
+// The weather stations of chapter 3's records.
+const STATIONS = {
+  yokkaichi_station: { mark: "dot", name: () => "Yokkaichi weather station" },
+  hakone_station: { mark: "dot", name: () => "Hakone weather station" },
+};
+
+// The places a chapter marks: `true` for those the storm struck (chapter
+// 4), "stations" for the weather stations (chapter 3).
+const SETS = { true: STRUCK, stations: STATIONS };
+
 const MARKS = {
   square: (group) => svg("rect", { x: -4, y: -4, width: 8, height: 8, class: "struck-mark" }, group),
   dot: (group) => svg("circle", { r: 3.25, class: "struck-mark struck-mark--solid" }, group),
@@ -202,55 +213,61 @@ const BESIDE = [
   { dx: 0, dy: 18, anchor: "end" },
 ];
 
-// A struck place's label, or null for a place chapter 4 does not mark.
-export function struckName(id, approximate, units) {
-  const spec = STRUCK[id];
+// A place's label in the set a chapter marks (`SETS`), or null for a place
+// it does not mark.
+export function placeName(id, set, approximate, units) {
+  const spec = SETS[set]?.[id];
   if (!spec) return null;
   return spec.name(units) + (approximate && !spec.hedged ? " (approx.)" : "");
 }
+
+// A struck place's label, or null for a place chapter 4 does not mark.
+export const struckName = (id, approximate, units) => placeName(id, true, approximate, units);
 
 // About how wide a letter of the 11.5px lettering is.
 const LETTER = 6.6;
 
 function createStruck(layer, features) {
   const group = svg("g", { class: "struck" }, layer);
-  const places = features
-    .filter((feature) => STRUCK[feature.properties?.id])
-    .map((feature) => {
-      const spec = STRUCK[feature.properties.id];
-      const node = svg("g", { class: spec.warning ? "struck-place struck-place--warning" : "struck-place" }, group);
-      MARKS[spec.mark](node);
-      return {
-        id: feature.properties.id,
-        spec,
-        node,
-        label: svg("text", { class: "struck-label" }, group),
-        position: feature.geometry.coordinates,
-        approximate: feature.properties.approximate === true,
-      };
-    });
+  // A mark for each place of each set (Hakone is in both).
+  const places = Object.entries(SETS).flatMap(([set, specs]) =>
+    features
+      .filter((feature) => specs[feature.properties?.id])
+      .map((feature) => {
+        const spec = specs[feature.properties.id];
+        const node = svg("g", { class: spec.warning ? "struck-place struck-place--warning" : "struck-place" }, group);
+        MARKS[spec.mark](node);
+        return {
+          id: feature.properties.id,
+          set,
+          spec,
+          node,
+          label: svg("text", { class: "struck-label" }, group),
+          position: feature.geometry.coordinates,
+          approximate: feature.properties.approximate === true,
+        };
+      }),
+  );
 
   return {
     draw(state, { project, frame, units, drawn = { taken: [], paths: [] } }) {
       // Each place is hidden by itself: a child shown as visible would
       // show through its hidden group.
-      if (!state.places) {
-        for (const place of places) {
-          show(place.node, false);
-          show(place.label, false);
-        }
-        return;
-      }
-
       const taken = [...drawn.taken];
       for (const place of places) {
+        if (String(state.places) !== place.set) {
+          show(place.node, false);
+          show(place.label, false);
+          continue;
+        }
+
         const [x, y] = project(place.position);
         const inFrame = x > 0 && y > 0 && x < frame.width && y < frame.height;
         show(place.node, inFrame);
         show(place.label, inFrame);
         if (!inFrame) continue;
 
-        const name = struckName(place.id, place.approximate, units);
+        const name = placeName(place.id, place.set, place.approximate, units);
         const spot = placeLabel([x, y], name.length * LETTER, BESIDE, frame, taken, drawn.paths);
         taken.push(spot.box, { left: x - 6, right: x + 6, top: y - 6, bottom: y + 6 });
         set(place.node, { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
