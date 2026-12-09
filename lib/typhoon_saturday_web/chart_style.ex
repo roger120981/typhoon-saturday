@@ -81,12 +81,32 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
           "line-offset" => ["interpolate", ["linear"], ["zoom"], 3, 2.5, 10, 4]
         }
       },
+      # Lakes, ponds and rivers in pencil, so that close in they do not
+      # outweigh what is drawn on the chart.
+      %{
+        "id" => "shores",
+        "type" => "line",
+        "source" => "openmaptiles",
+        "source-layer" => "water",
+        "minzoom" => 6,
+        "filter" => [
+          "all",
+          ["!=", ["get", "class"], "ocean"],
+          ["!=", ["get", "brunnel"], "tunnel"]
+        ],
+        "layout" => %{"line-join" => "round"},
+        "paint" => %{"line-color" => @pencil, "line-width" => 0.6}
+      },
       %{
         "id" => "coastline",
         "type" => "line",
         "source" => "openmaptiles",
         "source-layer" => "water",
-        "filter" => ["!=", ["get", "brunnel"], "tunnel"],
+        "filter" => [
+          "all",
+          ["==", ["get", "class"], "ocean"],
+          ["!=", ["get", "brunnel"], "tunnel"]
+        ],
         "layout" => %{"line-join" => "round"},
         "paint" => %{
           "line-color" => @ink,
@@ -116,7 +136,7 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
     end
 
     [
-      road.("roads-minor", ["minor", "service"], 12.5, 0.4),
+      road.("roads-minor", ["minor", "service"], 14.5, 0.4),
       road.("roads-main", ["primary", "secondary", "tertiary"], 10, 0.6),
       road.("roads-motorway", ["motorway", "trunk"], 8, 0.9),
       road.("railways", ["rail"], 10, 0.5)

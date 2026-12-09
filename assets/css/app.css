@@ -1,16 +1,93 @@
-/* Technical skeleton only: neutral, system fonts, no design decisions yet. */
+/*
+ * The weather chart. One printed sheet: cool chart paper, one deep blue ink
+ * for coast, graticule, track, text and charts, front red only for warnings,
+ * landfall, the breach and deaths, pencil grey for secondary marks. No fills
+ * but paper and hatching; no gradients, glows, glass, shadows or cards.
+ * Lettering is Routed Gothic, running text Literata.
+ */
+
+@font-face {
+  font-family: "Routed Gothic";
+  src: url("/fonts/routed-gothic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Routed Gothic";
+  src: url("/fonts/routed-gothic-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Literata";
+  src: url("/fonts/literata.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  color-scheme: dark;
-  --background: #0d0f12;
-  --text: #e6e8eb;
-  --muted: #a3a9b1;
-  --panel: rgb(13 15 18 / 0.86);
-  --accent: #7aa2f7;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.5;
-  background: var(--background);
-  color: var(--text);
+  color-scheme: light;
+
+  /* The sheet */
+  --paper: #e8edee;
+  --water: #dde5e8;
+  --ink: #1c3554;
+  --red: #b3261e;
+  --pencil: #71808a; /* linework only: 3.4:1 on paper */
+  --pencil-text: #56636f; /* secondary lettering: 5.2:1 on paper */
+  --ink-wash: rgb(28 53 84 / 0.1);
+
+  /* Lettering */
+  --lettering: "Routed Gothic", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Literata", Georgia, "Times New Roman", serif;
+
+  /* Type scale: a 1.25 ratio around 17px running text */
+  --size-label: 0.75rem;
+  --size-small: 0.875rem;
+  --size-text: 1.0625rem;
+  --size-dek: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+  --size-heading: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+  --size-title: clamp(2.375rem, 1.4rem + 3.6vw, 4.625rem);
+
+  /* The chart's margins around its neatline: the running head and controls
+     above, with the longitudes below them; the day scale below. */
+  --chrome: 3rem;
+  --margin-top: calc(var(--chrome) + 1.25rem);
+  --margin-bottom: 4.25rem;
+  --margin-side: 1.75rem;
+
+  /* The text column and the scroll between notes */
+  --column: min(34rem, calc(100vw - 2 * var(--margin-side) - 1.5rem));
+  --column-left: calc(var(--margin-side) + 0.75rem);
+  --beat: 78svh;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 100%;
+  line-height: 1.6;
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--pencil) var(--paper);
+  scrollbar-width: thin;
+  caret-color: var(--ink);
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --margin-side: 2.25rem;
+    --column-left: calc(var(--margin-side) + 2.25rem);
+    --column: min(34rem, 38vw);
+  }
 }
 
 *,
@@ -21,88 +98,1195 @@
 
 body {
   margin: 0;
+  background: var(--paper);
 }
 
-.story {
-  position: relative;
+::selection {
+  background: var(--ink);
+  color: var(--paper);
 }
 
-/* The map fills the viewport and stays put while the text scrolls over it. */
-.story-map {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
-.story-map__canvas {
-  height: 100%;
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
-.story-text {
-  position: relative;
-  margin-top: -100vh;
-  margin-top: -100svh;
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--size-small) / 1 var(--lettering);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+  outline-color: var(--ink);
+}
+
+/* Controls that need JavaScript appear once boot.js has run. */
+html:not(.js) .units,
+html:not(.js) .narration,
+html:not(.js) .listen,
+html:not(.js) .dayscale__cursor,
+html:not(.js) .caption {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------- */
+/* The sheet: a fixed chart under everything, framed by its neatline       */
+/* ---------------------------------------------------------------------- */
+
+.chart {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--paper);
+}
+
+.chart__window {
+  position: absolute;
+  inset: var(--margin-top) var(--margin-side) var(--margin-bottom);
+  background: var(--water);
+}
+
+/* The neatline. */
+.chart__window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--ink);
   pointer-events: none;
 }
 
-/*
- * The header and every chapter are at least a viewport high and follow each
- * other with no gap, so the middle of the viewport is always inside exactly
- * one of them, and a fast scroll cannot leave a chapter behind unnoticed.
- */
-.story-header,
-.chapter {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding: 2rem 1rem;
+.chart__map,
+.chart__map .maplibregl-map {
+  position: absolute;
+  inset: 0;
 }
 
-.story-header > *,
-.chapter__card {
+.chart__sheet,
+.chart__notes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.chart__sheet {
   width: 100%;
-  max-width: 34rem;
-  margin-inline: auto;
-  pointer-events: auto;
+  height: 100%;
 }
 
-.story-header h1 {
-  margin: 0 auto 0.5rem;
-  font-size: clamp(2rem, 6vw, 3.25rem);
-  line-height: 1.1;
+/* The degree labels, above the running head's paper so that they show in
+   the margin while the text scrolls under it. */
+.chart-margin {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
 }
 
-.story-dek {
-  margin: 0 auto;
-  color: var(--muted);
-  font-size: 1.125rem;
+/* MapLibre's attribution, lettered for the chart. */
+.chart .maplibregl-ctrl-bottom-right {
+  z-index: 3;
 }
 
-.chapter__card {
-  padding: 1.25rem 1.5rem;
-  background: var(--panel);
-  border-left: 4px solid transparent;
+.chart .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 0.125rem 0.4rem;
+  background: var(--paper);
+  color: var(--pencil-text);
+  font: 0.6875rem / 1.4 var(--lettering);
+  letter-spacing: 0.02em;
 }
 
-.chapter[aria-current] .chapter__card {
-  border-left-color: var(--accent);
+.chart .maplibregl-ctrl-attrib a {
+  color: var(--pencil-text);
+  text-decoration: none;
 }
 
-.chapter h2 {
+/* Degree labels in the margin, each with a tick across the neatline. */
+.degree {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: 0.6875rem / 1 var(--lettering);
+  letter-spacing: 0.04em;
+  color: var(--pencil-text);
+  white-space: nowrap;
+}
+
+.degree::before {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+}
+
+.degree--top {
+  padding-bottom: 0.4375rem;
+}
+
+.degree--top::before {
+  left: 50%;
+  bottom: -0.25rem;
+  width: 1px;
+  height: 0.5rem;
+}
+
+.degree--right {
+  padding-left: 0.4375rem;
+  writing-mode: vertical-rl;
+}
+
+.degree--right::before {
+  top: 50%;
+  left: -0.25rem;
+  width: 0.5rem;
+  height: 1px;
+}
+
+.degree[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Drawings on the sheet (assets/js/chart)                                 */
+/* ---------------------------------------------------------------------- */
+
+.chart__sheet text {
+  font-family: var(--lettering);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.chart__sheet .on-water {
+  stroke: var(--water);
+}
+
+.track {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.25px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fix {
+  fill: var(--ink);
+}
+
+.fix--day {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.plot {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1px;
+}
+
+text.stamp {
+  font-size: 11px;
+  fill: var(--ink);
+}
+
+text.stamp--pencil {
+  fill: var(--pencil-text);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+}
+
+.ring--50 {
+  stroke-width: 1.35px;
+}
+
+.ring--64 {
+  stroke-width: 1.75px;
+  fill: url(#hatch);
+}
+
+.ring--drawing {
+  fill: none;
+}
+
+.hatch-line {
+  stroke: var(--ink);
+  stroke-width: 0.6px;
+  opacity: 0.55;
+}
+
+text.ring-label {
+  font-size: 11px;
+}
+
+.cyclone {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+.cyclone__eye {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+/* The JMA's milestones: their own series, open squares lettered in italic,
+   never joined to the JTWC track. Landfall in front red. */
+.jma {
+  fill: var(--paper);
+  stroke: var(--pencil-text);
+  stroke-width: 1.25px;
+}
+
+.jma-leader {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 0.75px;
+}
+
+text.jma-label {
+  font-style: italic;
+  font-size: 11px;
+  fill: var(--pencil-text);
+}
+
+.jma-milestone--landfall .jma {
+  stroke: var(--red);
+  stroke-width: 1.75px;
+}
+
+.jma-milestone--landfall .jma-label {
+  fill: var(--red);
+}
+
+.cross {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75px;
+  stroke-linecap: square;
+}
+
+.leader {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.75px;
+}
+
+text.place {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+text.place--small {
+  font-size: 10.5px;
+}
+
+.circuit {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pitlane {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25px;
+  stroke-linecap: round;
+  stroke-dasharray: 4 3;
+}
+
+.tick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+/* The storm's readout: the chart's data block, ruled all round, in the
+   corner inside the neatline. */
+.readout {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  padding: 0.4375rem 0.625rem 0.5rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font: var(--size-label) / 1.5 var(--lettering);
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.readout__time {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.readout__utc,
+.readout__agency {
+  color: var(--pencil-text);
+}
+
+.readout__agency {
+  margin-top: 0.125rem;
+  font-style: italic;
+}
+
+.readout[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------- */
+/* The margin: running head, controls and the day scale                    */
+/* ---------------------------------------------------------------------- */
+
+.chrome {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: var(--margin-top);
+  padding: 0 var(--margin-side) calc(var(--margin-top) - var(--chrome));
+  background: var(--paper);
+  font-family: var(--lettering);
+}
+
+.chrome__title {
+  margin: 0;
+  font-size: var(--size-small);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chrome__dates {
+  margin-left: 0.75em;
+  color: var(--pencil-text);
+  letter-spacing: 0.06em;
+}
+
+.chrome__controls {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* Units: US | Metric */
+.units {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.units__legend {
+  float: left;
+  margin-right: 0.5rem;
+  padding: 0;
+  font-size: var(--size-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pencil-text);
+}
+
+.units__option {
+  position: relative;
+  display: inline-flex;
+}
+
+.units__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.units__option span {
+  display: inline-block;
+  padding: 0.3125rem 0.5625rem 0.25rem;
+  border: 1px solid var(--ink);
+  font-size: var(--size-label);
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.units__option + .units__option span {
+  border-left: 0;
+}
+
+.units__input:checked + span {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.units__input:hover:not(:checked) + span {
+  background: var(--ink-wash);
+}
+
+.units__input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Narration */
+.narration {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.narration__toggle,
+.listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  margin: 0;
+  padding: 0.3125rem 0.625rem 0.25rem 0.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--size-label) / 1.2 var(--lettering);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.narration__toggle:hover,
+.listen:hover {
+  background: var(--ink-wash);
+}
+
+.narration__toggle[aria-pressed="true"],
+.listen[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+
+.icon--pause {
+  fill: none;
+}
+
+.icon--pause,
+[aria-pressed="true"] > .icon--play {
+  display: none;
+}
+
+[aria-pressed="true"] > .icon--pause {
+  display: block;
+}
+
+.narration__status {
+  width: 9.5rem;
+  font-size: var(--size-label);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pencil-text);
+  white-space: nowrap;
+}
+
+.narration__follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--size-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pencil-text);
+  cursor: pointer;
+}
+
+.narration__check {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin: 0;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.narration__check::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--ink);
+  transform: scale(0);
+}
+
+.narration__check:checked::after {
+  transform: scale(1);
+}
+
+/* The race weekend, ruled in the bottom margin. Saturday is unruled and
+   struck from the start; once the call is made it is struck in full ink. */
+.dayscale {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  height: var(--margin-bottom);
+  padding: 0 var(--margin-side);
+  background: var(--paper);
+  font-family: var(--lettering);
+}
+
+.dayscale__days,
+.dayscale__rule,
+.dayscale__cursor {
+  position: absolute;
+  right: var(--margin-side);
+  width: min(30rem, calc(100% - 2 * var(--margin-side)));
+}
+
+.dayscale__days {
+  top: 1.625rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dayscale__day {
+  position: relative;
+  padding-left: 0.375rem;
+  font-size: var(--size-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.dayscale__day--struck .dayscale__label {
+  color: var(--pencil-text);
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--pencil-text);
+}
+
+.dayscale__note {
+  display: none;
+  margin-top: 0.3125rem;
+  font-style: italic;
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+}
+
+.dayscale__rule {
+  top: 0.75rem;
+  height: 0.75rem;
+  overflow: visible;
+}
+
+.dayscale__rule path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Saturday's interval is unruled. Once the call is made, a heavy stroke is
+   drawn through it, left to right. */
+.dayscale__day--struck::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.83rem;
+  height: 2.5px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 900ms var(--ease-out);
+}
+
+.dayscale.is-called .dayscale__day--struck::before {
+  transform: scaleX(1);
+}
+
+.dayscale.is-called .dayscale__day--struck .dayscale__label {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 2px;
+}
+
+.dayscale.is-called .dayscale__note {
+  display: block;
+}
+
+.dayscale__cursor {
+  top: 0.375rem;
+  height: 1.375rem;
+  pointer-events: none;
+}
+
+.dayscale__cursor::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(var(--t, 0) * 100%);
+  width: 2px;
+  height: 100%;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.dayscale__cursor.is-before::before {
+  background: var(--pencil);
+}
+
+/* The sentence being spoken, while the narration plays. */
+.caption {
+  position: absolute;
+  left: var(--margin-side);
+  bottom: 0.875rem;
+  width: calc(100% - 2 * var(--margin-side) - min(30rem, 100%) - 1.5rem);
+  margin: 0;
+  overflow: hidden;
+  font: italic var(--size-small) / 1.35 var(--text);
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---------------------------------------------------------------------- */
+/* The text: notes knocked out of the chart                               */
+/* ---------------------------------------------------------------------- */
+
+.story {
+  position: relative;
+  z-index: 1;
+}
+
+.note {
+  width: var(--column);
+  margin-left: var(--column-left);
+  padding: 1.125rem 1.375rem 1.25rem;
+  background: var(--paper);
+}
+
+.copy {
+  margin: 0;
+  font-size: var(--size-text);
+  line-height: 1.62;
+  text-wrap: pretty;
+  hanging-punctuation: first;
+}
+
+.copy + .copy {
+  margin-top: 1em;
+}
+
+/* Figures: US customary first with the measured original in parentheses
+   (also the page without JavaScript); metric readers get the original. */
+.fig {
+  font-variant-numeric: lining-nums;
+}
+
+[data-units="metric"] .fig__us,
+[data-units="metric"] .fig__paren {
+  display: none;
+}
+
+/* The cover */
+.cover {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100svh;
+  padding: calc(var(--margin-top) + 1.25rem) 0 calc(var(--margin-bottom) + 1rem);
+}
+
+.cover__title {
+  align-self: center;
+  width: min(40rem, calc(100vw - 2 * var(--column-left)));
+  margin-left: var(--column-left);
+  padding: 1.5rem 1.75rem 1.75rem;
+  background: var(--paper);
+}
+
+.cover__heading {
+  margin: 0;
+  font-family: var(--lettering);
+  font-size: var(--size-title);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.cover__dek {
+  max-width: 32rem;
+  margin: 1.25rem 0 0;
+  font-size: var(--size-dek);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.cover__margin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  margin-left: var(--column-left);
+  margin-right: var(--column-left);
+}
+
+.cover__notes {
+  width: min(20rem, 100%);
+  padding: 0.75rem 1rem;
+  background: var(--paper);
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+.cover__byline {
   margin: 0 0 0.5rem;
-  font-size: 1.5rem;
+  font-size: var(--size-small);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.chapter p {
+.cover__notice {
+  margin: 0;
+  color: var(--pencil-text);
+}
+
+/* The chart legend: the one ruled box on the sheet besides the readout. */
+.legend {
+  width: min(24rem, 100%);
+  padding: 0.75rem 1rem 0.875rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+}
+
+.legend__title {
+  margin: 0 0 0.5rem;
+  font-size: var(--size-label);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.legend__items {
+  display: grid;
+  gap: 0.375rem;
   margin: 0;
 }
 
-@media (min-width: 64rem) {
-  .story-header > *,
-  .chapter__card {
-    margin-left: 6vw;
+.legend__item {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.legend__key {
+  display: flex;
+}
+
+.legend__key svg {
+  width: 2.5rem;
+  height: 1rem;
+  overflow: visible;
+}
+
+.legend__text {
+  margin: 0;
+}
+
+.legend__sources {
+  margin: 0.625rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ink);
+  color: var(--pencil-text);
+}
+
+.key-track {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.key-fix {
+  fill: var(--ink);
+}
+
+.key-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25px;
+}
+
+.key-jma {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1.5px;
+}
+
+.key-cross {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+/* Chapters */
+.chapter {
+  padding: 42svh 0 var(--beat);
+}
+
+.chapter > .note + .note {
+  margin-top: var(--beat);
+}
+
+.chapter__title {
+  margin: 0 0 0.75rem;
+  color: var(--accent, var(--ink));
+  font-family: var(--lettering);
+  font-size: var(--size-heading);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.listen {
+  margin: 0 0 1rem;
+}
+
+.listen__length {
+  color: inherit;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Transcripts: readable as text, the sentence being spoken underlined. */
+.transcript__summary {
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.transcript__summary::marker {
+  color: var(--pencil);
+}
+
+.transcript__length {
+  margin-left: 0.5em;
+  color: var(--pencil-text);
+  text-transform: none;
+  letter-spacing: 0.03em;
+}
+
+.transcript__audio {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.js .transcript__audio {
+  display: none;
+}
+
+.transcript__text {
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.cue.is-current {
+  background: var(--ink-wash);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* The colophon follows the last chapter as the chart's legend of sources. */
+.colophon {
+  position: relative;
+  z-index: 1;
+  width: min(64rem, calc(100vw - 2 * var(--column-left)));
+  margin: 0 0 calc(var(--margin-bottom) + 3rem) var(--column-left);
+  padding: 1.5rem 1.75rem 1.75rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-size: var(--size-small);
+  line-height: 1.55;
+}
+
+.colophon__title {
+  margin: 0 0 1.25rem;
+  font-family: var(--lettering);
+  font-size: var(--size-heading);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.colophon__grid {
+  display: grid;
+  gap: 1.5rem 2rem;
+}
+
+.colophon__heading {
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.colophon__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.colophon__list li + li {
+  margin-top: 0.5rem;
+}
+
+.colophon__part p {
+  margin: 0 0 0.5rem;
+}
+
+.colophon__licence {
+  display: block;
+  color: var(--pencil-text);
+  font-family: var(--lettering);
+  font-size: var(--size-label);
+  letter-spacing: 0.03em;
+}
+
+@media (min-width: 48rem) {
+  .colophon__grid {
+    grid-template-columns: 1fr 1.4fr 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Narrow screens: notes full width, the chart between them               */
+/* ---------------------------------------------------------------------- */
+
+@media (max-width: 63.99rem) {
+  .cover__title {
+    align-self: start;
+    margin-top: 0.5rem;
+    padding: 1rem 1.125rem 1.25rem;
+  }
+
+  .note {
+    padding: 1rem 1.125rem 1.125rem;
+  }
+
+  .chapter {
+    padding-top: 55svh;
+  }
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --chrome: 2.75rem;
+    --margin-bottom: 4.75rem;
+    --margin-side: 1.375rem;
+    --column-left: calc(var(--margin-side) + 0.5rem);
+    --column: calc(100vw - 2 * var(--column-left));
+  }
+
+  .chrome {
+    gap: 0.5rem;
+  }
+
+  .chrome__title {
+    display: none;
+  }
+
+  .chrome__controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .units__legend,
+  .narration__status {
+    display: none;
+  }
+
+  /* "Follow", to fit; the whole label is still read out. */
+  .narration__more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The cover: the title and dek, the chart below them, then the byline
+     and notice; the legend follows after more of the chart. */
+  .cover {
+    display: block;
+    min-height: 0;
+    padding-bottom: 30svh;
+  }
+
+  .cover__margin {
+    display: block;
+  }
+
+  .cover__notes {
+    width: auto;
+    margin-top: 24svh;
+  }
+
+  .legend {
+    width: auto;
+    margin-top: 38svh;
+  }
+
+  .narration {
+    gap: 0.5rem;
+  }
+
+  .dayscale__days,
+  .dayscale__rule,
+  .dayscale__cursor {
+    width: calc(100% - 2 * var(--margin-side));
+  }
+
+  .caption {
+    top: auto;
+    bottom: auto;
+    width: auto;
+    right: var(--margin-side);
+    -webkit-line-clamp: 1;
+    top: 0.0625rem;
+    font-size: 0.75rem;
+  }
+
+  .caption:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .chart,
+  .chrome,
+  .dayscale,
+  .listen {
+    display: none;
+  }
+
+  .note,
+  .colophon {
+    width: auto;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .chapter {
+    padding: 0;
+  }
+
+  .chapter > .note + .note {
+    margin-top: 0;
   }
 }

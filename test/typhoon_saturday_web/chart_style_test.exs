@@ -44,6 +44,16 @@ defmodule TyphoonSaturdayWeb.ChartStyleTest do
     assert Enum.sort(colors) == Enum.sort(~w(#e8edee #dde5e8 #1c3554 #71808a #56636f))
   end
 
+  test "inks the sea's coast and outlines lakes and rivers in pencil", %{style: style} do
+    coast = Enum.find(style["layers"], &(&1["id"] == "coastline"))
+    shores = Enum.find(style["layers"], &(&1["id"] == "shores"))
+
+    assert ["==", ["get", "class"], "ocean"] in coast["filter"]
+    assert shores["source-layer"] == "water"
+    assert ["!=", ["get", "class"], "ocean"] in shores["filter"]
+    assert shores["paint"]["line-color"] == "#71808a"
+  end
+
   test "letters every label in Routed Gothic, served by the site", %{style: style} do
     assert %{"Routed Gothic" => "/fonts/routed-gothic.woff2"} = style["font-faces"]
     refute Map.has_key?(style, "glyphs")

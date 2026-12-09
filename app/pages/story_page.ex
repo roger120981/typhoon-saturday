@@ -63,7 +63,6 @@ defmodule TyphoonSaturdayWeb.StoryPage do
         <svg class="chart__sheet" data-chart-sheet="sheet" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="chart__notes" data-chart-notes="notes"></div>
       </div>
-      <div class="chart__margin" data-chart-margin="margin"></div>
     </div>
     <header class="chrome">
       <p class="chrome__title">Typhoon Hagibis <span class="chrome__dates">4–13 October 2019</span></p>
@@ -79,11 +78,12 @@ defmodule TyphoonSaturdayWeb.StoryPage do
             <svg class="icon icon--pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 3v10M11.5 3v10" /></svg>
             <span class="narration__label" data-narration-label="label">Listen</span>
           </button>
+          <label class="narration__follow"><input class="narration__check" type="checkbox" data-narration-follow="follow" /><span>Follow <span class="narration__more">chapters</span></span></label>
           <span class="narration__status" data-narration-status="status"></span>
-          <label class="narration__follow"><input class="narration__check" type="checkbox" data-narration-follow="follow" /><span>Follow chapters</span></label>
         </div>
       </div>
     </header>
+    <div class="chart-margin" data-chart-margin="margin" aria-hidden="true"></div>
     <aside class="dayscale" aria-label="The race weekend at Suzuka, Thursday 10 to Sunday 13 October 2019">
       <ol class="dayscale__days">
         {%for day <- @story.days}
@@ -97,7 +97,6 @@ defmodule TyphoonSaturdayWeb.StoryPage do
       <svg class="dayscale__rule" viewBox="0 0 96 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path class="dayscale__base" d="M0 2H48M72 2H96" />
         <path class="dayscale__ticks" d="M0 2V12M24 2V12M48 2V12M72 2V12M96 2V12M6 2V6M12 2V7.5M18 2V6M30 2V6M36 2V7.5M42 2V6M78 2V6M84 2V7.5M90 2V6" />
-        <path class="dayscale__strike" d="M48.5 7H71.5" pathLength="1" />
       </svg>
       <span class="dayscale__cursor" data-dayscale-cursor="cursor" aria-hidden="true"></span>
       <p class="caption" data-narration-caption="caption" aria-hidden="true"></p>
