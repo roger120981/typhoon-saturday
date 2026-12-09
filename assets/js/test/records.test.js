@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { ruleLabelPlace } from "../figures/records.js";
+import { headLabels, ruleLabelPlace } from "../figures/records.js";
 
 // A plot 300 px wide with a rule at y 40; readings rise across it from
 // below the rule on the left to above it on the right.
@@ -40,4 +40,47 @@ test("a label of two lines needs the room of two", () => {
 
   assert.deepEqual(ruleLabelPlace(plot, 60, low, [record]), { x: 34, y: 52, anchor: "start" });
   assert.deepEqual(ruleLabelPlace(plot, 60, low, [record], 2), { x: 326, y: 52, anchor: "end" });
+});
+
+// The heads of a record's lines, in a plot from x 30 to 330 with its top at
+// y 10, lettered at 6 px a character.
+const frame = { left: 30, right: 330, top: 10 };
+const narrow = { letter: 6 };
+
+test("letters a line's head above it and to its left, in two lines where there is room", () => {
+  const [place] = headLabels([{ x: 200, y: 100, lines: ["Hakone", "0.5 in"] }], frame, narrow);
+  assert.deepEqual(place, { x: 195, y: 80, lines: ["Hakone", "0.5 in"] });
+});
+
+test("letters it in one line where two would rise above the plot", () => {
+  const [place] = headLabels([{ x: 200, y: 25, lines: ["Hakone", "0.5 in"] }], frame, narrow);
+  assert.deepEqual(place, { x: 195, y: 19, lines: ["Hakone 0.5 in"] });
+});
+
+test("keeps a long name inside the plot, clear of the axis's figures", () => {
+  // 27 characters at 6 px: the label ends 162 px from the plot's left edge.
+  const [place] = headLabels([{ x: 60, y: 100, lines: ["Yokkaichi, near the circuit", "0 in (0.0 mm)"] }], frame, narrow);
+  assert.equal(place.x, 192);
+});
+
+test("stacks the labels of heads that meet, the lowest head's nearest its line", () => {
+  const far = { x: 200, y: 118, lines: ["Hakone", "0.5 in"] };
+  const near = { x: 200, y: 120, lines: ["Yokkaichi", "0.28 in"] };
+
+  assert.deepEqual(headLabels([far, near], frame, narrow), [
+    { x: 195, y: 74, lines: ["Hakone", "0.5 in"] },
+    { x: 195, y: 100, lines: ["Yokkaichi", "0.28 in"] },
+  ]);
+});
+
+test("a stacked label takes one line where two would rise above the plot", () => {
+  const far = { x: 200, y: 118, lines: ["Hakone", "0.5 in"] };
+  const near = { x: 200, y: 120, lines: ["Yokkaichi", "0.28 in"] };
+  const [above] = headLabels([far, near], { ...frame, top: 70 }, narrow);
+
+  assert.deepEqual(above, { x: 195, y: 86, lines: ["Hakone 0.5 in"] });
+});
+
+test("leaves a head not yet drawn unlettered", () => {
+  assert.deepEqual(headLabels([null, { x: 200, y: 100, lines: ["Hakone", "0.5 in"] }], frame, narrow)[0], null);
 });
