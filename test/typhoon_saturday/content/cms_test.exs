@@ -3,6 +3,8 @@ defmodule TyphoonSaturday.Content.CMSTest do
 
   import ExUnit.CaptureLog
 
+  require Logger
+
   alias TyphoonSaturday.CMS.Client
   alias TyphoonSaturday.CMS.Loader
   alias TyphoonSaturday.CMS.Seed
@@ -98,7 +100,11 @@ defmodule TyphoonSaturday.Content.CMSTest do
           )
 
         await_fetch()
-        Process.sleep(20)
+        # The fetch result reaches the cache after the fetch itself reports back:
+        # wait for the cache to handle it, then for the log line to be written.
+        Process.sleep(100)
+        :sys.get_state(name)
+        Logger.flush()
         assert Cache.story(name) == Snapshot.story()
       end)
 

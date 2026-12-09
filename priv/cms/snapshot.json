@@ -6062,7 +6062,7 @@
     "story": [
       {
         "data": {
-          "byline": "An independent data story",
+          "byline": "Cruz Digitals",
           "credits": [
             {
               "credit": "© OpenStreetMap contributors",
@@ -6122,7 +6122,7 @@
           "dek": "Typhoon Hagibis, the 2019 Japanese Grand Prix at Suzuka, and the day of the race weekend that never happened.",
           "key": "story",
           "notices": ["Unofficial. This is an independent editorial project. It is not associated in any way with the Formula 1 companies, the FIA, or any team or circuit.", "The lap on the map is an illustrative reconstruction, not official telemetry.", "The storm's closest approach to the circuit, about 190 km, is our estimate.", "The narration was made with a synthetic voice."],
-          "seed_hash": "bfb64e629c8d2ae0ff63740e4563fddce8bc7ef5ba407f3ab0c681259e09f8c2",
+          "seed_hash": "5dcb78674229e14fb6275cc8f08c3abdfb2b601d03b2641e09ac8ca12e9c00dd",
           "title": "The Weekend the Typhoon Took Saturday"
         },
         "id": "seed:story:story",
