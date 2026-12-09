@@ -1,0 +1,433 @@
+defmodule TyphoonSaturday.PluginShapes do
+  @moduledoc """
+  The value rules of the headless CMS field plugins that hold the prepared
+  data, re-implemented as plain checks so the data build can be tested without
+  the CMS.
+
+  Each `validate/3` clause mirrors one validator in the CMS repository; the
+  path of that file is given in the clause's comment and in the names of the
+  tests that use it. Every check returns `:ok` or `{:error, message}` with the
+  same first error the CMS would report for the rules covered here.
+
+  The CMS also caps the encoded `data` of one entry at 1,000,000 bytes
+  (`lib/cms/content/changes/validate_data.ex`, `@default_max_bytes`); see
+  `entry_bytes_ok?/1`.
+  """
+
+  @entry_max_bytes 1_000_000
+  @time_regex ~r/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})\z/
+  @url_regex ~r/\Ahttps?:\/\/[^\s\/?#]+\S*\z/
+
+  def entry_max_bytes, do: @entry_max_bytes
+
+  @doc "True when `value` encodes to at most the CMS entry cap."
+  def entry_bytes_ok?(value), do: byte_size(Jason.encode!(value)) <= @entry_max_bytes
+
+  # -- storm-track-field ---------------------------------------------------------
+  # plugins/storm-track-field/backend/field_plugin.ex
+
+  @storm_keys ~w(storm_id name source fixes)
+  @fix_keys ~w(time lng lat status wind_kt pressure_mb record radii_34_nm radii_50_nm radii_64_nm)
+  @statuses ~w(DB TD TS HU EX SD SS LO WV DS)
+  @records ["" | ~w(L P I W C G R S T)]
+
+  def validate(type, value, config \\ %{})
+
+  # Every plugin accepts an empty field.
+  def validate(_type, nil, _config), do: :ok
+
+  def validate(:storm_track, value, config) when is_map(value) do
+    max = config_int(config, "max_fixes", 2, 1000)
+
+    with :ok <- keys(value, @storm_keys, ""),
+         :ok <- check(match_string?(value["storm_id"], ~r/\A[A-Z]{2}\d{2}\d{4}\z/), "storm_id"),
+         :ok <- check(text?(value["name"], 1, 80), "name"),
+         :ok <- check(nullable_text?(value, "source", 200), "source"),
+         :ok <- check(is_list(value["fixes"]), "fixes must be a list"),
+         :ok <- check(length(value["fixes"]) in 2..max//1, "fixes count") do
+      each_ordered(value["fixes"], "fixes", &storm_fix/2, &parse_time(&1["time"]))
+    end
+  end
+
+  # -- time-series-field ---------------------------------------------------------
+  # plugins/time-series-field/backend/field_plugin.ex
+
+  @series_keys ~w(variable label unit datum interval_s time_zone source source_url points)
+
+  def validate(:time_series, value, config) when is_map(value) do
+    max = config_int(config, "max_points", 1, 20_000)
+
+    with :ok <- keys(value, @series_keys, ""),
+         :ok <- check(text?(value["variable"], 1, 60), "variable"),
+         :ok <- check(text?(value["label"], 1, 120), "label"),
+         :ok <- check(text?(value["unit"], 0, 20), "unit"),
+         :ok <- check(nullable_text?(value, "datum", 40), "datum"),
+         :ok <- check(positive_int_or_nil?(value, "interval_s"), "interval_s"),
+         :ok <- check(Map.get(value, "time_zone", "UTC") == "UTC", "time_zone"),
+         :ok <- check(nullable_text?(value, "source", 300), "source"),
+         :ok <- check(nullable_url?(value, "source_url"), "source_url"),
+         :ok <- check(is_list(value["points"]), "points must be a list"),
+         :ok <- check(length(value["points"]) in 1..max//1, "points count"),
+         :ok <- check(byte_size(Jason.encode!(value)) <= 600 * 1024, "over 600 KB") do
+      each_ordered(value["points"], "points", &series_point/2, fn [t, _] -> parse_time(t) end)
+    end
+  end
+
+  # -- geojson-field -------------------------------------------------------------
+  # plugins/geojson-field/backend/field_plugin.ex
+
+  @geometry_types ~w(Point MultiPoint LineString MultiLineString Polygon MultiPolygon GeometryCollection)
+
+  def validate(:geojson, value, config) when is_map(value) do
+    allowed =
+      case config["allowed_geometry_types"] do
+        [_ | _] = list -> Enum.filter(list, &(&1 in @geometry_types))
+        _ -> @geometry_types
+      end
+
+    s = %{max: config_int(config, "max_features", 1, 5000, 500), allowed: allowed}
+
+    with :ok <- check(byte_size(Jason.encode!(value)) <= 512 * 1024, "over 512 KB") do
+      geojson_object("$", value, s)
+    end
+  end
+
+  # -- lap-trace-field -----------------------------------------------------------
+  # plugins/lap-trace-field/backend/field_plugin.ex
+
+  def validate(:lap_trace, value, config) when is_map(value) do
+    max = config_int(config, "max_samples", 2, 12_000)
+    samples = value["samples"]
+
+    with :ok <- keys(value, ~w(version hz length_m samples), ""),
+         :ok <- check(value["version"] === 1, "version must be 1"),
+         :ok <- check(number_in?(value["hz"], 5, 60), "hz"),
+         :ok <- check(is_number(value["length_m"]) and value["length_m"] > 0, "length_m"),
+         :ok <- check(is_list(samples), "samples must be a list"),
+         :ok <- check(length(samples) * 10 * 12 <= 1_500_000, "trace is too large"),
+         :ok <- check(length(samples) in 2..max//1, "samples count") do
+      lap_rows(samples, length(samples) / value["hz"] * 1000 * 1.5, value["length_m"])
+    end
+  end
+
+  # -- fuzzy-date-field ----------------------------------------------------------
+  # plugins/fuzzy-date-field/backend/field_plugin.ex
+
+  @precisions ~w(day month year decade century)
+
+  def validate(:fuzzy_date, value, config) when is_map(value) do
+    allowed =
+      case Enum.filter(@precisions, &(&1 in List.wrap(config["allowed_precisions"]))) do
+        [] -> @precisions
+        list -> list
+      end
+
+    with :ok <- keys(value, ~w(year month day precision circa label), ""),
+         :ok <- check(is_integer(value["year"]) and value["year"] != 0, "year"),
+         :ok <- check(abs(value["year"]) <= 99_999, "year range"),
+         :ok <- check(value["precision"] in allowed, "precision"),
+         :ok <- check(value["month"] in [nil | Enum.to_list(1..12)], "month"),
+         :ok <- check(value["day"] in [nil | Enum.to_list(1..31)], "day"),
+         :ok <- fuzzy_consistency(value),
+         :ok <- check(is_boolean(Map.get(value, "circa", false)), "circa") do
+      check(nullable_text?(value, "label", 80), "label")
+    end
+  end
+
+  def validate(type, _value, _config), do: {:error, "#{type} value must be an object"}
+
+  # -- storm-track helpers -------------------------------------------------------
+
+  defp storm_fix(fix, p) when is_map(fix) do
+    with :ok <- keys(fix, @fix_keys, p <> " "),
+         :ok <- check(parse_time(fix["time"]) != :error, "#{p}.time"),
+         :ok <- check(number_in?(fix["lng"], -180, 180), "#{p}.lng"),
+         :ok <- check(number_in?(fix["lat"], -90, 90), "#{p}.lat"),
+         :ok <- check(fix["status"] in @statuses, "#{p}.status"),
+         :ok <- check(int_in?(fix["wind_kt"], 0, 200), "#{p}.wind_kt"),
+         :ok <- check(nil_or(fix, "pressure_mb", &int_in?(&1, 850, 1050)), "#{p}.pressure_mb"),
+         :ok <- check(Map.get(fix, "record", "") in @records, "#{p}.record") do
+      Enum.reduce_while(~w(radii_34_nm radii_50_nm radii_64_nm), :ok, fn key, :ok ->
+        case check(nil_or(fix, key, &radii?/1), "#{p}.#{key}") do
+          :ok -> {:cont, :ok}
+          error -> {:halt, error}
+        end
+      end)
+    end
+  end
+
+  defp storm_fix(_fix, p), do: {:error, "#{p} must be an object"}
+
+  defp radii?([_, _, _, _] = list), do: Enum.all?(list, &int_in?(&1, 0, 999))
+  defp radii?(_), do: false
+
+  # -- time-series helpers -------------------------------------------------------
+
+  defp series_point([time, value], p) do
+    with :ok <- check(parse_time(time) != :error, "#{p}.time") do
+      check(is_nil(value) or is_number(value), "#{p}.value")
+    end
+  end
+
+  defp series_point(_point, p), do: {:error, "#{p} must be [time, value]"}
+
+  # -- geojson helpers -----------------------------------------------------------
+
+  defp geojson_object(path, %{"type" => "FeatureCollection", "features" => features}, s)
+       when is_list(features) do
+    with :ok <- check(length(features) <= s.max, "#{path}: too many features") do
+      features
+      |> Enum.with_index()
+      |> all_ok(fn {feature, i} ->
+        p = "#{path}.features[#{i}]"
+
+        case feature do
+          %{"type" => "Feature"} -> geojson_object(p, feature, s)
+          _ -> {:error, "#{p}: FeatureCollection members must be Feature objects"}
+        end
+      end)
+    end
+  end
+
+  defp geojson_object(path, %{"type" => "Feature"} = feature, s) do
+    properties_ok = Map.get(feature, "properties") == nil or is_map(feature["properties"])
+
+    case Map.fetch(feature, "geometry") do
+      {:ok, nil} ->
+        check(properties_ok, "#{path}: properties")
+
+      {:ok, %{} = g} ->
+        with :ok <- geometry(path <> ".geometry", g, s), do: check(properties_ok, path)
+
+      _ ->
+        {:error, "#{path}: Feature needs a geometry member"}
+    end
+  end
+
+  defp geojson_object(path, %{"type" => type} = g, s) when type in @geometry_types,
+    do: geometry(path, g, s)
+
+  defp geojson_object(path, _value, _s), do: {:error, "#{path}: unsupported GeoJSON object"}
+
+  defp geometry(path, %{"type" => type} = g, s) when type in @geometry_types do
+    if type in s.allowed,
+      do: allowed_geometry(path, g, s),
+      else: {:error, "#{path}: geometry type #{inspect(type)} is not allowed"}
+  end
+
+  defp geometry(path, _g, _s), do: {:error, "#{path}: geometry needs a string type"}
+
+  defp allowed_geometry(path, %{"type" => "GeometryCollection", "geometries" => gs}, s)
+       when is_list(gs),
+       do: gs |> Enum.with_index() |> all_ok(fn {g, i} -> geometry("#{path}[#{i}]", g, s) end)
+
+  defp allowed_geometry(path, %{"type" => type, "coordinates" => c}, _s)
+       when type != "GeometryCollection" do
+    case type do
+      "Point" -> position(path, c)
+      "MultiPoint" -> list_of(path, c, &position/2)
+      "LineString" -> line(path, c)
+      "MultiLineString" -> list_of(path, c, &line/2)
+      "Polygon" -> polygon(path, c)
+      "MultiPolygon" -> list_of(path, c, &polygon/2)
+    end
+  end
+
+  defp allowed_geometry(path, _g, _s),
+    do: {:error, "#{path}: geometry needs coordinates (or geometries)"}
+
+  defp line(path, c) when is_list(c) and length(c) >= 2, do: list_of(path, c, &position/2)
+  defp line(path, _c), do: {:error, "#{path}: LineString needs at least 2 positions"}
+
+  defp polygon(path, [_ | _] = rings) do
+    list_of(path, rings, fn p, ring ->
+      with :ok <- check(is_list(ring) and length(ring) >= 4, "#{p}: ring needs 4 positions"),
+           :ok <- list_of(p, ring, &position/2) do
+        check(List.first(ring) == List.last(ring), "#{p}: ring must be closed")
+      end
+    end)
+  end
+
+  defp polygon(path, _rings), do: {:error, "#{path}: Polygon needs a ring"}
+
+  defp position(path, [lng, lat | rest] = pos) when length(pos) <= 3 do
+    with :ok <- check(Enum.all?([lng, lat | rest], &is_number/1), "#{path}: position numbers"),
+         :ok <- check(lng >= -180 and lng <= 180, "#{path}: longitude") do
+      check(lat >= -90 and lat <= 90, "#{path}: latitude")
+    end
+  end
+
+  defp position(path, _pos), do: {:error, "#{path}: position must be [lng, lat(, alt)]"}
+
+  defp list_of(path, list, fun) when is_list(list),
+    do: list |> Enum.with_index() |> all_ok(fn {item, i} -> fun.("#{path}[#{i}]", item) end)
+
+  defp list_of(path, _list, _fun), do: {:error, "#{path}: coordinates must be an array"}
+
+  # -- lap-trace helpers ---------------------------------------------------------
+
+  defp lap_rows(samples, bound, length_m) do
+    samples
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, nil}, fn {row, i}, {:ok, prev_t} ->
+      case lap_row(row, "samples[#{i}]", i == 0, prev_t, bound, length_m) do
+        :ok -> {:cont, {:ok, hd(row)}}
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, _} -> :ok
+      error -> error
+    end
+  end
+
+  defp lap_row([t, s, x, z, yaw, v, thr, brk, steer, gear] = row, p, first?, prev_t, bound, len) do
+    pi = :math.pi()
+
+    with :ok <- check(Enum.all?(row, &is_number/1), "#{p} must be finite numbers"),
+         :ok <- check(not first? or t == 0, "#{p}[0] t must be 0"),
+         :ok <- check(prev_t == nil or t >= prev_t, "#{p}[0] t decreases"),
+         :ok <- check(t <= bound, "#{p}[0] t exceeds the duration bound"),
+         :ok <- check(s >= 0 and s <= len, "#{p}[1] s"),
+         :ok <- check(abs(x) <= 20_000 and abs(z) <= 20_000, "#{p} x/z"),
+         :ok <- check(yaw > -pi and yaw <= pi, "#{p}[4] yaw"),
+         :ok <- check(v >= 0 and v <= 120, "#{p}[5] v"),
+         :ok <- check(thr >= 0 and thr <= 1 and brk >= 0 and brk <= 1, "#{p} thr/brk"),
+         :ok <- check(steer >= -1 and steer <= 1, "#{p}[8] steer") do
+      check(whole?(gear) and gear >= 0 and gear <= 8, "#{p}[9] gear")
+    end
+  end
+
+  defp lap_row(_row, p, _first?, _prev_t, _bound, _len),
+    do: {:error, "#{p} must be a row of 10 numbers"}
+
+  defp whole?(n) when is_integer(n), do: true
+  defp whole?(n) when is_float(n), do: n == Float.round(n)
+
+  # -- fuzzy-date helpers --------------------------------------------------------
+
+  defp fuzzy_consistency(%{"precision" => "day"} = v) do
+    with :ok <- check(v["month"] != nil and v["day"] != nil, "day precision needs month and day") do
+      check(v["day"] <= days_in_month(v["year"], v["month"]), "day not in month")
+    end
+  end
+
+  defp fuzzy_consistency(%{"precision" => "month"} = v),
+    do: check(v["month"] != nil and v["day"] == nil, "month precision needs month only")
+
+  defp fuzzy_consistency(%{"precision" => p, "year" => year} = v) do
+    with :ok <- check(v["month"] == nil and v["day"] == nil, "#{p} precision takes no month") do
+      cond do
+        p == "decade" -> check(rem(year, 10) == 0, "decade year")
+        p == "century" -> check(rem(year, 100) == 0, "century year")
+        true -> :ok
+      end
+    end
+  end
+
+  # Proleptic Gregorian; there is no year 0, so 1 BCE is astronomical year 0.
+  defp days_in_month(year, 2) do
+    y = if year < 0, do: year + 1, else: year
+    if rem(y, 4) == 0 and (rem(y, 100) != 0 or rem(y, 400) == 0), do: 29, else: 28
+  end
+
+  defp days_in_month(_year, month) when month in [4, 6, 9, 11], do: 30
+  defp days_in_month(_year, _month), do: 31
+
+  # -- shared helpers ------------------------------------------------------------
+
+  defp keys(map, allowed, prefix) do
+    case map |> Map.keys() |> Enum.reject(&(&1 in allowed)) |> Enum.sort() do
+      [] -> :ok
+      [key | _] -> {:error, "#{prefix}unknown key #{inspect(key)}"}
+    end
+  end
+
+  defp each_ordered(items, name, check_item, time_of) do
+    items
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, nil}, fn {item, i}, {:ok, previous} ->
+      p = "#{name}[#{i}]"
+
+      with :ok <- check_item.(item, p),
+           {:ok, time} <- time_of.(item),
+           :ok <- check(previous == nil or DateTime.compare(time, previous) == :gt, "#{p} order") do
+        {:cont, {:ok, time}}
+      else
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, _} -> :ok
+      error -> error
+    end
+  end
+
+  defp all_ok(enum, fun) do
+    Enum.reduce_while(enum, :ok, fn item, :ok ->
+      case fun.(item) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp parse_time(t) when is_binary(t) do
+    with true <- Regex.match?(@time_regex, t),
+         {:ok, dt, _offset} <- DateTime.from_iso8601(t) do
+      {:ok, dt}
+    else
+      _ -> :error
+    end
+  end
+
+  defp parse_time(_t), do: :error
+
+  defp check(true, _message), do: :ok
+  defp check(_false, message), do: {:error, message}
+
+  defp text?(s, min, max) when is_binary(s), do: String.length(s) in min..max//1
+  defp text?(_s, _min, _max), do: false
+
+  defp nullable_text?(map, key, max) do
+    case Map.get(map, key) do
+      nil -> true
+      s -> text?(s, 0, max)
+    end
+  end
+
+  defp nullable_url?(map, key) do
+    case Map.get(map, key) do
+      nil -> true
+      u when is_binary(u) -> String.length(u) <= 2000 and Regex.match?(@url_regex, u)
+      _ -> false
+    end
+  end
+
+  defp positive_int_or_nil?(map, key) do
+    case Map.get(map, key) do
+      nil -> true
+      n -> is_integer(n) and n > 0
+    end
+  end
+
+  defp nil_or(map, key, fun) do
+    case Map.get(map, key) do
+      nil -> true
+      value -> fun.(value)
+    end
+  end
+
+  defp match_string?(s, regex) when is_binary(s), do: Regex.match?(regex, s)
+  defp match_string?(_s, _regex), do: false
+
+  defp number_in?(n, min, max), do: is_number(n) and n >= min and n <= max
+  defp int_in?(n, min, max), do: is_integer(n) and n >= min and n <= max
+
+  defp config_int(config, key, min, max, default \\ nil) do
+    case config[key] do
+      n when is_integer(n) and n >= min and n <= max -> n
+      _ -> default || max
+    end
+  end
+end
