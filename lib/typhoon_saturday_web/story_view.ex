@@ -18,8 +18,8 @@ defmodule TyphoonSaturdayWeb.StoryView do
   alias TyphoonSaturday.Units.Copy
 
   @cover_camera %{
-    "center" => [137.4, 28.6],
-    "zoom" => 4.9,
+    "center" => [139.4, 27.6],
+    "zoom" => 5.05,
     "pitch" => 0,
     "bearing" => 0,
     "duration_ms" => 3000,

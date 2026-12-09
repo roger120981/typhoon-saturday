@@ -78,7 +78,7 @@
         "Then it turned north, toward Japan."
       ],
       "accent": "#1c3554",
-      "camera": {"center": [146.0, 25.0], "zoom": 3.3, "pitch": 0, "bearing": 0, "duration_ms": 3000, "mode": "fly"},
+      "camera": {"center": [150.5, 24.5], "zoom": 4.45, "pitch": 0, "bearing": 0, "duration_ms": 3000, "mode": "ease"},
       "narration": "01.mp3",
       "storm_tracks": ["hagibis_track_jtwc"],
       "series": [],
@@ -97,7 +97,7 @@
         "Qualifying would move to Sunday morning, four hours before the race, if the track was fit to use."
       ],
       "accent": "#2b4c6f",
-      "camera": {"center": [136.5327, 34.8437], "zoom": 13.2, "pitch": 0, "bearing": 0, "duration_ms": 4000, "mode": "fly"},
+      "camera": {"center": [136.5327, 34.8437], "zoom": 13.9, "pitch": 0, "bearing": 0, "duration_ms": 4000, "mode": "ease"},
       "narration": "02.mp3",
       "storm_tracks": [],
       "series": [],
@@ -116,7 +116,7 @@
         "The reason for caution lay to the east."
       ],
       "accent": "#35597d",
-      "camera": {"center": [137.5, 34.45], "zoom": 7.2, "pitch": 20, "bearing": 0, "duration_ms": 3500, "mode": "fly"},
+      "camera": {"center": [137.6, 34.2], "zoom": 6.4, "pitch": 20, "bearing": 0, "duration_ms": 3500, "mode": "ease"},
       "narration": "03.mp3",
       "storm_tracks": ["hagibis_track_jtwc"],
       "series": ["yokkaichi_rain_10min", "yokkaichi_wind_gust", "yokkaichi_wind_mean", "yokkaichi_pressure_sea_level"],
@@ -135,7 +135,7 @@
         "Across the country, levees failed in 142 places. The toll: 91 dead and 3 missing (Fire and Disaster Management Agency figures as of 10 April 2020)."
       ],
       "accent": "#b3261e",
-      "camera": {"center": [138.6, 35.85], "zoom": 7.4, "pitch": 30, "bearing": -10, "duration_ms": 3500, "mode": "fly"},
+      "camera": {"center": [138.6, 35.85], "zoom": 7.4, "pitch": 30, "bearing": -10, "duration_ms": 3500, "mode": "ease"},
       "narration": "04.mp3",
       "storm_tracks": ["hagibis_track_jtwc"],
       "series": ["hakone_rain_10min", "hakone_rain_cumulative", "tategahana_water_level"],
@@ -154,7 +154,7 @@
         "The race started at 14:10. Valtteri Bottas won it, and his team secured the constructors' championship."
       ],
       "accent": "#1c3554",
-      "camera": {"center": [136.5327, 34.8437], "zoom": 14.2, "pitch": 55, "bearing": -35, "duration_ms": 4000, "mode": "fly"},
+      "camera": {"center": [136.5327, 34.8437], "zoom": 14.2, "pitch": 55, "bearing": -35, "duration_ms": 4000, "mode": "ease"},
       "narration": "05.mp3",
       "storm_tracks": [],
       "series": [],
