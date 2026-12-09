@@ -92,14 +92,16 @@ async function layersFor(chart) {
   ]);
   const layers = [];
 
-  // The places lie beneath the storm on the sheet, but are lettered after
-  // it, clear of what it has drawn.
+  // The places lie beneath the storm on the sheet. The closest approach is
+  // drawn before it, the places struck after it, each clear of what was
+  // drawn before.
   const marked = createPlaces({
     sheet: chart.sheet,
     approach: approach.status === "fulfilled" ? approach.value.geojson : null,
     places: places.status === "fulfilled" ? places.value.geojson : null,
   });
 
+  layers.push(marked.approach);
   if (track.status === "fulfilled") {
     layers.push(
       createStorm({
@@ -109,7 +111,7 @@ async function layersFor(chart) {
       }),
     );
   }
-  layers.push(marked);
+  layers.push(marked.struck);
 
   if (circuit.status === "fulfilled" && places.status === "fulfilled") {
     const features = circuit.value.geojson.features;

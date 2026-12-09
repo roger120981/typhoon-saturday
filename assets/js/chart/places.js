@@ -25,6 +25,25 @@ export function readableAngle([ax, ay], [bx, by]) {
   return angle;
 }
 
+// The dimension line from `a` to `b` and the middles of its two lines of
+// lettering (`above` and `below` px long), centred on it: the band other
+// labels keep clear of. Pure.
+export function approachBand(a, b, above, below) {
+  const angle = (readableAngle(a, b) * Math.PI) / 180;
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  const [nx, ny] = [-uy, ux];
+  const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const along = (offset, width) => {
+    const [cx, cy] = [mx + nx * offset, my + ny * offset];
+    const round = (v) => Math.round(v * 10) / 10 + 0;
+    return [
+      [round(cx - (ux * width) / 2), round(cy - (uy * width) / 2)],
+      [round(cx + (ux * width) / 2), round(cy + (uy * width) / 2)],
+    ];
+  };
+  return [[a, b], along(-10, above), along(10, below)];
+}
+
 function createApproach(layer, { from, to, time }) {
   const group = svg("g", { class: "approach" }, layer);
   const line = svg("path", { class: "dimension", pathLength: 1, "stroke-dasharray": "1 1" }, group);
@@ -36,7 +55,7 @@ function createApproach(layer, { from, to, time }) {
   let units = null;
 
   return {
-    draw(state, { project, reducedMotion, units: system }) {
+    draw(state, { project, reducedMotion, units: system, drawn }) {
       const visible = state.approach && state.time >= time;
       show(group, visible);
       if (!visible) {
@@ -63,6 +82,9 @@ function createApproach(layer, { from, to, time }) {
         text(above, `Closest approach, about ${display(figure("190", "km"), system)}`);
         text(below, "our estimate, about 16:20 JST");
       }
+
+      // The storm, lettered after the line, keeps its labels off it.
+      drawn.paths.push(...approachBand(a, b, above.textContent.length * LETTER, below.textContent.length * LETTER));
 
       if (!drawn) {
         drawn = true;
@@ -168,14 +190,15 @@ export function createPlaces({ sheet, approach, places }) {
   const line = approach?.features?.find((feature) => feature.properties?.id === "jtwc_line");
   if (line) {
     const [from, to] = line.geometry.coordinates;
-    parts.push(createApproach(layer, { from, to, time: Date.parse(line.properties.time_utc) }));
+    parts.push({ approach: true, ...createApproach(layer, { from, to, time: Date.parse(line.properties.time_utc) }) });
   }
 
   if (places?.features) parts.push(createStruck(layer, places.features));
 
+  // The approach is drawn before the storm, which keeps its labels off the
+  // line's lettering; the places struck after it, clear of what it drew.
   return {
-    draw(state, env) {
-      for (const part of parts) part.draw(state, env);
-    },
+    approach: { draw: (state, env) => parts.filter((part) => part.approach).forEach((part) => part.draw(state, env)) },
+    struck: { draw: (state, env) => parts.filter((part) => !part.approach).forEach((part) => part.draw(state, env)) },
   };
 }

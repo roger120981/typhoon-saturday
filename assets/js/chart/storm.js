@@ -6,7 +6,7 @@
 
 import { windRing } from "./geometry.js";
 import { dateStamps, fixStamps, readout as readoutAt, stateAt } from "./track.js";
-import { leaderTo, placeLabel, ringLabelSpot } from "./labels.js";
+import { isClear, leaderTo, placeLabel, ringLabelSpot } from "./labels.js";
 import { drawOn, pathOf, pool, set, show, svg, text } from "./svg.js";
 import { display, figure } from "../units.js";
 
@@ -237,6 +237,9 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
         set(node, { cx: x.toFixed(1), cy: y.toFixed(1), r: day ? 3.25 : 2.25, class: day ? "fix fix--day" : "fix" });
       });
 
+      // What was drawn before the storm (the closest approach) is kept
+      // clear of too, but stays the earlier layer's.
+      const prior = { taken: [...drawn.taken], paths: [...drawn.paths] };
       const paths = [plottedPoints, inkedPoints];
       const taken = drawStamps(project, plotted.index, inkIndex, zoom);
 
@@ -254,9 +257,16 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
         show(group, shown);
         if (!shown) return;
         const [x, y] = project(position);
-        const place = placeLabel([x, y], width, places, frame, taken, paths);
-        taken.push(place.box);
+        const around = { taken: [...prior.taken, ...taken], paths: [...prior.paths, ...paths] };
+        const place = placeLabel([x, y], width, places, frame, around.taken, around.paths);
         set(group, { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
+        // Where the chart is too crowded for a clear place, the mark stands
+        // unlettered rather than lettered away from it or over other marks.
+        const lettered = isClear(place.box, frame, around.taken, around.paths);
+        show(leader, lettered);
+        show(label, lettered);
+        if (!lettered) return;
+        taken.push(place.box);
         const { from, to } = leaderTo([x, y], place);
         set(leader, { d: pathOf([from, to]) });
         set(label, { x: place.dx.toFixed(1), y: place.dy, "text-anchor": place.anchor });
@@ -264,7 +274,9 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
 
       // The wind rings are lettered last: a milestone's label always finds
       // a place, and a ring's goes unlettered where none is clear.
-      taken.push(...drawRings(project, current.index, frame, reducedMotion, state.rings, taken, paths, isWater));
+      taken.push(
+        ...drawRings(project, current.index, frame, reducedMotion, state.rings, [...prior.taken, ...taken], [...prior.paths, ...paths], isWater),
+      );
 
       drawReadout(current.fix, state.inked ?? state.plotted, state.readout, units);
 
