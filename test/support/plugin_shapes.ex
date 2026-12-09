@@ -9,6 +9,10 @@ defmodule TyphoonSaturday.PluginShapes do
   tests that use it. Every check returns `:ok` or `{:error, message}` with the
   same first error the CMS would report for the rules covered here.
 
+  Every plugin field of the story's content model has a clause here:
+  storm track, time series, GeoJSON, lap trace, fuzzy date, map camera, scene
+  shot, transcript, color picker (hex) and rating.
+
   The CMS also caps the encoded `data` of one entry at 1,000,000 bytes
   (`lib/cms/content/changes/validate_data.ex`, `@default_max_bytes`); see
   `entry_bytes_ok?/1`.
@@ -131,6 +135,101 @@ defmodule TyphoonSaturday.PluginShapes do
          :ok <- fuzzy_consistency(value),
          :ok <- check(is_boolean(Map.get(value, "circa", false)), "circa") do
       check(nullable_text?(value, "label", 80), "label")
+    end
+  end
+
+  # -- color-picker ---------------------------------------------------------------
+  # plugins/color-picker/backend/field_plugin.ex (hex format only)
+
+  def validate(:color_picker, value, config) when is_binary(value) do
+    alpha? = config["allow_alpha"] == true
+
+    cond do
+      (config["format"] || "hex") != "hex" -> {:error, "only the hex format is mirrored here"}
+      Regex.match?(~r/\A#[0-9A-Fa-f]{6}\z/, value) -> :ok
+      Regex.match?(~r/\A#[0-9A-Fa-f]{3}\z/, value) -> :ok
+      alpha? and Regex.match?(~r/\A#([0-9A-Fa-f]{8}|[0-9A-Fa-f]{4})\z/, value) -> :ok
+      true -> {:error, "Invalid hex color format"}
+    end
+  end
+
+  def validate(:color_picker, _value, _config), do: {:error, "Color must be a string"}
+
+  # -- rating-field ---------------------------------------------------------------
+  # plugins/rating-field/backend/field_plugin.ex
+
+  def validate(:rating, value, config) when is_integer(value) do
+    max = config["max_rating"] || 5
+
+    cond do
+      value < 0 -> {:error, "Rating cannot be negative"}
+      value > max -> {:error, "Rating cannot exceed #{max}"}
+      true -> :ok
+    end
+  end
+
+  def validate(:rating, _value, _config), do: {:error, "Rating must be an integer"}
+
+  # -- map-camera-field -----------------------------------------------------------
+  # plugins/map-camera-field/backend/field_plugin.ex
+
+  def validate(:map_camera, value, _config) when is_map(value) do
+    with :ok <- keys(value, ~w(center zoom pitch bearing duration_ms mode), ""),
+         :ok <- camera_center(value["center"]),
+         :ok <- optional_number(value, "zoom", 0, 22, true),
+         :ok <- optional_number(value, "pitch", 0, 85, false),
+         :ok <- optional_number(value, "bearing", -180, 180, false),
+         :ok <- present_check(value, "duration_ms", &int_in?(&1, 0, 20_000)) do
+      present_check(value, "mode", &(&1 in ~w(fly ease jump)))
+    end
+  end
+
+  # -- scene-shot-field -----------------------------------------------------------
+  # plugins/scene-shot-field/backend/field_plugin.ex
+
+  def validate(:scene_shot, value, config) when is_map(value) do
+    bounds = shot_bounds(config)
+
+    with :ok <- keys(value, ~w(position target fov roll duration_ms ease label), ""),
+         {:ok, position} <- shot_point(value, "position", bounds),
+         {:ok, target} <- shot_point(value, "target", bounds),
+         :ok <- check(distance(position, target) > 0.01, "position and target too close"),
+         :ok <- optional_number(value, "fov", 18, 90, false),
+         :ok <- optional_number(value, "roll", -180, 180, false),
+         :ok <- present_check(value, "duration_ms", &(whole?(&1) and &1 >= 0 and &1 <= 20_000)),
+         :ok <- present_check(value, "ease", &(&1 in ~w(linear out-expo in-out-cubic))) do
+      present_check(value, "label", &text?(&1, 0, 80))
+    end
+  end
+
+  # -- transcript-field -----------------------------------------------------------
+  # plugins/transcript-field/backend/field_plugin.ex
+
+  @transcript_keys ~w(language media_url speakers segments source source_url license)
+  @media_regex ~r/\A(https?:\/\/[^\s\/?#]+\S*|\/[^\s\/]\S*|media:[A-Za-z0-9_-]{1,64})\z/
+
+  def validate(:transcript, value, config) when is_map(value) do
+    max = config_int(config, "max_segments", 1, 2000)
+
+    with :ok <- keys(value, @transcript_keys, ""),
+         :ok <-
+           check(
+             match_string?(value["language"], ~r/\A[a-z]{2,3}(-[A-Za-z0-9]{2,8})*\z/),
+             "language"
+           ),
+         :ok <-
+           nil_or_check(
+             value,
+             "media_url",
+             &(text?(&1, 0, 2000) and match_string?(&1, @media_regex))
+           ),
+         {:ok, ids} <- transcript_speakers(Map.get(value, "speakers", [])),
+         :ok <- check(nullable_text?(value, "source", 300), "source"),
+         :ok <- check(nullable_url?(value, "source_url"), "source_url"),
+         :ok <- check(nullable_text?(value, "license", 120), "license"),
+         :ok <- check(is_list(value["segments"]), "segments must be a list"),
+         :ok <- check(length(value["segments"]) in 1..max//1, "segments count") do
+      transcript_segments(value["segments"], ids)
     end
   end
 
@@ -303,6 +402,7 @@ defmodule TyphoonSaturday.PluginShapes do
 
   defp whole?(n) when is_integer(n), do: true
   defp whole?(n) when is_float(n), do: n == Float.round(n)
+  defp whole?(_n), do: false
 
   # -- fuzzy-date helpers --------------------------------------------------------
 
@@ -333,6 +433,123 @@ defmodule TyphoonSaturday.PluginShapes do
 
   defp days_in_month(_year, month) when month in [4, 6, 9, 11], do: 30
   defp days_in_month(_year, _month), do: 31
+
+  # -- map-camera and scene-shot helpers -------------------------------------------
+
+  defp camera_center([lng, lat]) when is_number(lng) and is_number(lat) do
+    check(lng >= -180 and lng <= 180 and lat >= -90 and lat <= 90, "center out of range")
+  end
+
+  defp camera_center(_center), do: {:error, "center must be [lng, lat]"}
+
+  defp optional_number(map, key, min, max, required?) do
+    case Map.fetch(map, key) do
+      :error -> check(not required?, "#{key} is required")
+      {:ok, n} -> check(number_in?(n, min, max), "#{key} must be between #{min} and #{max}")
+    end
+  end
+
+  defp shot_bounds(%{"bounds" => %{"min" => [_, _, _] = min, "max" => [_, _, _] = max}}) do
+    if Enum.all?(min ++ max, &is_number/1) and
+         Enum.all?(Enum.zip(min, max), fn {lo, hi} -> lo <= hi end),
+       do: {min, max}
+  end
+
+  defp shot_bounds(_config), do: nil
+
+  defp shot_point(map, key, bounds) do
+    case Map.get(map, key) do
+      [_, _, _] = point ->
+        inside? =
+          Enum.all?(point, &number_in?(&1, -10_000, 10_000)) and
+            (bounds == nil or
+               point
+               |> Enum.zip(Tuple.to_list(bounds) |> Enum.zip())
+               |> Enum.all?(fn {n, {lo, hi}} -> n >= lo and n <= hi end))
+
+        if inside?, do: {:ok, point}, else: {:error, "#{key} out of range"}
+
+      _ ->
+        {:error, "#{key} must be [x, y, z]"}
+    end
+  end
+
+  defp distance(a, b) do
+    a |> Enum.zip(b) |> Enum.map(fn {p, q} -> (p - q) ** 2 end) |> Enum.sum() |> :math.sqrt()
+  end
+
+  # -- transcript helpers -----------------------------------------------------------
+
+  defp transcript_speakers(speakers) when is_list(speakers) and length(speakers) <= 100 do
+    Enum.reduce_while(Enum.with_index(speakers), {:ok, MapSet.new()}, fn {speaker, i},
+                                                                         {:ok, ids} ->
+      p = "speakers[#{i}]"
+
+      result =
+        with true <- is_map(speaker) || {:error, "#{p} must be an object"},
+             :ok <- keys(speaker, ~w(id name role), p <> " "),
+             :ok <-
+               check(match_string?(speaker["id"], ~r/\A[a-z0-9][a-z0-9_-]{0,39}\z/), "#{p}.id"),
+             :ok <- check(text?(speaker["name"], 1, 80), "#{p}.name"),
+             :ok <- check(nullable_text?(speaker, "role", 80), "#{p}.role") do
+          check(not MapSet.member?(ids, speaker["id"]), "#{p}.id duplicates")
+        end
+
+      case result do
+        :ok -> {:cont, {:ok, MapSet.put(ids, speaker["id"])}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp transcript_speakers(_speakers), do: {:error, "speakers must be a list of at most 100"}
+
+  defp transcript_segments(segments, ids) do
+    segments
+    |> Enum.with_index()
+    |> Enum.reduce_while({:ok, 0}, fn {segment, i}, {:ok, previous_end} ->
+      p = "segments[#{i}]"
+
+      result =
+        with true <- is_map(segment) || {:error, "#{p} must be an object"},
+             :ok <- keys(segment, ~w(start end speaker text), p <> " "),
+             :ok <- check(is_number(segment["start"]) and segment["start"] >= 0, "#{p}.start"),
+             :ok <-
+               check(is_number(segment["end"]) and segment["end"] > segment["start"], "#{p}.end"),
+             :ok <- nil_or_check(segment, "speaker", &MapSet.member?(ids, &1)),
+             :ok <-
+               check(
+                 text?(segment["text"], 1, 2000) and String.trim(segment["text"]) != "",
+                 "#{p}.text"
+               ) do
+          check(segment["start"] >= previous_end, "#{p}.start overlaps")
+        end
+
+      case result do
+        :ok -> {:cont, {:ok, segment["end"]}}
+        error -> {:halt, error}
+      end
+    end)
+    |> case do
+      {:ok, _} -> :ok
+      error -> error
+    end
+  end
+
+  # A present key must pass, even when its value is nil.
+  defp present_check(map, key, fun) do
+    case Map.fetch(map, key) do
+      :error -> :ok
+      {:ok, value} -> check(fun.(value), "#{key}")
+    end
+  end
+
+  defp nil_or_check(map, key, fun) do
+    case Map.get(map, key) do
+      nil -> :ok
+      value -> check(fun.(value), "#{key}")
+    end
+  end
 
   # -- shared helpers ------------------------------------------------------------
 
