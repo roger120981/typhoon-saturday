@@ -3,7 +3,7 @@
 // reader scrolls, then the pit lane, then a tick at the start/finish line.
 
 import { cutLine, tickAcross } from "./geometry.js";
-import { onSheet, placeLabel } from "./labels.js";
+import { isClear, LINE, onSheet, placeLabel } from "./labels.js";
 import { pathOf, set, show, svg, text } from "./svg.js";
 
 // Below this zoom the circuit is too small to draw: the cross stands for it.
@@ -29,11 +29,30 @@ function besideOutside([x, y], [mx, my]) {
   ];
 }
 
-// Letters `node` (of `letters` characters) at the first clear place beside
-// `at`, off the circuit's line and the labels placed before it.
-function letterBeside(node, letters, at, middle, frame, taken, paths) {
-  const place = placeLabel(at, letters * LETTER, besideOutside(at, middle), frame, taken, paths);
-  set(node, { x: (at[0] + place.dx).toFixed(1), y: (at[1] + place.dy).toFixed(1), "text-anchor": place.anchor });
+// Letters `node` at the first clear place beside `at`, off the circuit's
+// line and the labels placed before it. `wordings` are the label's lines, in
+// the order to try them: a name on one line, then broken over two, so that a
+// name with no room on one line beside the track keeps outboard of it.
+function letterBeside(node, wordings, at, middle, frame, taken, paths) {
+  const places = besideOutside(at, middle);
+  const fit = (lines) => placeLabel(at, Math.max(...lines.map((line) => line.length)) * LETTER, places, frame, taken, paths, lines.length);
+  let lines = wordings[0];
+  let place = fit(lines);
+  for (const other of wordings.slice(1)) {
+    if (isClear(place.box, frame, taken, paths)) break;
+    const tried = fit(other);
+    if (isClear(tried.box, frame, taken, paths)) [lines, place] = [other, tried];
+  }
+
+  const x = (at[0] + place.dx).toFixed(1);
+  set(node, { x, y: (at[1] + place.dy).toFixed(1), "text-anchor": place.anchor });
+  node.replaceChildren(
+    ...lines.map((line, index) => {
+      const span = svg("tspan", { x, dy: index === 0 ? 0 : LINE });
+      span.textContent = line;
+      return span;
+    }),
+  );
   return place.box;
 }
 
@@ -54,14 +73,12 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
   const pitName = svg("text", { class: "place place--small", "text-anchor": "end" }, circuit);
   const lineName = svg("text", { class: "place place--small" }, circuit);
   text(circuitName, "Suzuka Circuit");
-  text(pitName, "Pit lane");
-  text(lineName, "Start/finish");
 
   const west = centreline.reduce((min, [lng]) => Math.min(min, lng), Infinity);
   const north = centreline.reduce((max, [, lat]) => Math.max(max, lat), -Infinity);
 
   return {
-    draw(state, { project, zoom, frame }) {
+    draw(state, { project, zoom, frame, drawn = { taken: [], paths: [] } }) {
       const close = state.circuit > 0 && zoom >= CLOSE_ZOOM;
       show(marker, !close);
       show(circuit, close);
@@ -77,8 +94,18 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
         // approach runs down from the circuit there.
         const side = x - 40 - "Suzuka Circuit".length * LETTER < 4 ? 1 : -1;
         const rise = side < 0 || state.approach ? 1 : -1;
-        set(leader, { d: pathOf([[x + side * 3, y - rise * 3], [x + side * 30, y - rise * 30], [x + side * 36, y - rise * 30]]) });
-        set(name, { x: (x + side * 40).toFixed(1), y: (y - rise * 30 + 4).toFixed(1), "text-anchor": side > 0 ? "start" : "end" });
+        const bend = [[x + side * 3, y - rise * 3], [x + side * 30, y - rise * 30], [x + side * 36, y - rise * 30]];
+        set(leader, { d: pathOf(bend) });
+        const [nx, ny] = [x + side * 40, y - rise * 30 + 4];
+        set(name, { x: nx.toFixed(1), y: ny.toFixed(1), "text-anchor": side > 0 ? "start" : "end" });
+
+        // What the marker holds of the sheet, for the layers lettered after.
+        const width = "Suzuka Circuit".length * LETTER;
+        drawn.taken.push(
+          { left: x - CROSS - 2, right: x + CROSS + 2, top: y - CROSS - 2, bottom: y + CROSS + 2 },
+          { left: side > 0 ? nx : nx - width, right: side > 0 ? nx + width : nx, top: ny - 11, bottom: ny + 4 },
+        );
+        drawn.paths.push(bend);
         return;
       }
 
@@ -101,7 +128,7 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
       const [inner, outer] = away(ends[0]) > away(ends[1]) ? [ends[1], ends[0]] : ends;
       set(tick, { d: lap >= 1 ? pathOf([inner, outer]) : "" });
       show(lineName, lap >= 1 && onSheet(outer, frame));
-      const lineBox = letterBeside(lineName, "Start/finish".length, outer, middle, frame, [], [line, pitLine]);
+      const lineBox = letterBeside(lineName, [["Start/finish"], ["Start/", "finish"]], outer, middle, frame, [], [line, pitLine]);
 
       const [nx, ny] = project([west, north]);
       set(circuitName, { x: nx.toFixed(1), y: (ny - 18).toFixed(1) });
@@ -109,7 +136,7 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
       // The pit lane's name beside it, past the line towards the pit exit,
       // clear of the start/finish line's.
       const pitAt = project(pitLane[Math.floor(pitLane.length * 0.8)]);
-      letterBeside(pitName, "Pit lane".length, pitAt, middle, frame, [lineBox], [line, pitLine]);
+      letterBeside(pitName, [["Pit lane"]], pitAt, middle, frame, [lineBox], [line, pitLine]);
       show(pitName, lane >= 1 && onSheet(pitAt, frame));
     },
   };

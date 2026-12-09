@@ -3,23 +3,21 @@
 // chart (a track, say) runs through. Pure.
 //
 // A place is `{dx, dy, anchor}` from the labelled point: `dy` to the text's
-// baseline, `anchor` "start" or "end" as in SVG. A box is in pixels on the
-// sheet.
+// (first) baseline, `anchor` "start", "middle" or "end" as in SVG. A label of several
+// lines sets each a `LINE` below the last. A box is in pixels on the sheet.
 
 const MARGIN = 4;
 const ASCENT = 10;
 const DESCENT = 3;
+export const LINE = 13;
 
-function boxOf([x, y], { dx, dy, anchor }, width) {
-  const left = anchor === "end" ? x + dx - width : x + dx;
-  return { left, right: left + width, top: y + dy - ASCENT, bottom: y + dy + DESCENT };
+function boxOf([x, y], { dx, dy, anchor }, width, lines = 1) {
+  const left = anchor === "end" ? x + dx - width : anchor === "middle" ? x + dx - width / 2 : x + dx;
+  return { left, right: left + width, top: y + dy - ASCENT, bottom: y + dy + DESCENT + (lines - 1) * LINE };
 }
 
-// The attribution runs along the frame's foot.
-const FOOT = 24;
-
 const inside = (box, frame) =>
-  box.left >= MARGIN && box.right <= frame.width - MARGIN && box.top >= MARGIN && box.bottom <= frame.height - FOOT;
+  box.left >= MARGIN && box.right <= frame.width - MARGIN && box.top >= MARGIN && box.bottom <= frame.height - MARGIN;
 const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 // Whether a polyline ([[x, y], ...]) runs through a box: each segment is
@@ -70,15 +68,15 @@ function slid(place, box, frame) {
   return { ...place, dx: place.dx + shift, box: { ...box, left: box.left + shift, right: box.right + shift } };
 }
 
-export function placeLabel(point, width, places, frame, taken = [], paths = []) {
+export function placeLabel(point, width, places, frame, taken = [], paths = [], lines = 1) {
   for (const place of places) {
-    const box = boxOf(point, place, width);
+    const box = boxOf(point, place, width, lines);
     if (isClear(box, frame, taken, paths)) return { ...place, box };
   }
 
   // No clear place inside the frame: the first that is clear once slid
   // inside it, else the first apart from other labels, else the first.
-  const fitted = places.map((place) => slid(place, boxOf(point, place, width), frame));
+  const fitted = places.map((place) => slid(place, boxOf(point, place, width, lines), frame));
   return (
     fitted.find((place) => isClear(place.box, frame, taken, paths)) ??
     fitted.find((place) => isClear(place.box, frame, taken)) ??

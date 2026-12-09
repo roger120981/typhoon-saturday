@@ -237,6 +237,17 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     assert legend =~ ~s(<span class="fig__orig">18.5\u00a0m/s</span>)
   end
 
+  test "credits the basemap in the margin under the chart, where no note covers it",
+       %{html: html} do
+    [margin] = Regex.run(~r{<div class="chart-margin".*?</div>}s, html)
+
+    assert margin =~ ~s(<p class="chart-credit">)
+    assert margin =~ "OpenFreeMap"
+    assert margin =~ "© OpenMapTiles"
+    assert margin =~ "© OpenStreetMap contributors"
+    refute html =~ "HoloMap.Control.Attribution"
+  end
+
   test "letters the chapter headings in ink, whatever the chapter", %{html: html} do
     refute html =~ "--accent"
   end

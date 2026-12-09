@@ -57,9 +57,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
           interactive={false}
           attribution_control={false}
           height={nil}
-        >
-          <HoloMap.Control.Attribution compact={false} position="bottom-right" />
-        </HoloMap.Map>
+        />
         <svg class="chart__sheet" data-chart-sheet="sheet" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="chart__notes" data-chart-notes="notes"></div>
       </div>
@@ -83,7 +81,7 @@ defmodule TyphoonSaturdayWeb.StoryPage do
         </div>
       </div>
     </header>
-    <div class="chart-margin" data-chart-margin="margin" aria-hidden="true"></div>
+    <div class="chart-margin" data-chart-margin="margin" aria-hidden="true"><p class="chart-credit">© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</p></div>
     <aside class="dayscale" aria-label="The race weekend at Suzuka, Thursday 10 to Sunday 13 October 2019">
       <ol class="dayscale__days">
         {%for day <- @story.days}

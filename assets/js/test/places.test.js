@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { approachBand, readableAngle, struckName } from "../chart/places.js";
+import { approachBand, approachCallout, approachLettering, readableAngle, struckName } from "../chart/places.js";
 
 test("letters a dimension line so it reads left to right, whichever way it runs", () => {
   assert.equal(readableAngle([0, 0], [10, 0]), 0);
@@ -27,4 +27,19 @@ test("the dimension line's lettering holds a band along it, for labels to keep c
   assert.deepEqual(line, [[0, 50], [100, 50]]);
   assert.deepEqual(above, [[-50, 40], [150, 40]]);
   assert.deepEqual(below, [[-30, 60], [130, 60]]);
+});
+
+test("on a narrow chart the closest approach is lettered as a callout of two level lines", () => {
+  assert.equal(approachLettering({ width: 345 }), "callout");
+  assert.equal(approachLettering({ width: 1368 }), "along");
+
+  const frame = { width: 345, height: 700 };
+  const spot = approachCallout([170, 300], 250, frame);
+  assert.equal(spot.box.bottom - spot.box.top, 26);
+  assert.ok(spot.box.top > 300, "below the line's middle first");
+
+  // Kept off what is drawn already: the circuit's name below, say.
+  const taken = [{ left: 0, right: 345, top: 310, bottom: 380 }];
+  const above = approachCallout([170, 300], 250, frame, taken);
+  assert.ok(above.box.bottom < 300);
 });

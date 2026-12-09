@@ -95,10 +95,12 @@ async function layersFor(chart) {
   // The places lie beneath the storm on the sheet. The closest approach is
   // drawn before it, the places struck after it, each clear of what was
   // drawn before.
+  const fixes = track.status === "fulfilled" ? parseTrack(track.value.track) : [];
   const marked = createPlaces({
     sheet: chart.sheet,
     approach: approach.status === "fulfilled" ? approach.value.geojson : null,
     places: places.status === "fulfilled" ? places.value.geojson : null,
+    track: fixes.map((fix) => fix.position),
   });
 
   layers.push(marked.approach);
@@ -106,7 +108,7 @@ async function layersFor(chart) {
     layers.push(
       createStorm({
         ...chart,
-        fixes: parseTrack(track.value.track),
+        fixes,
         milestones: track.value.milestones?.milestones ?? [],
       }),
     );

@@ -223,23 +223,17 @@ html:not(.js) .caption {
   pointer-events: none;
 }
 
-/* MapLibre's attribution, lettered for the chart. */
-.chart .maplibregl-ctrl-bottom-right {
-  z-index: 3;
-}
-
-.chart .maplibregl-ctrl.maplibregl-ctrl-attrib {
+/* The basemap's credit, lettered in the bottom margin under the frame's
+   left end, clear of the notes and of the day scale. */
+.chart-credit {
+  position: absolute;
+  left: var(--margin-side);
+  bottom: calc(var(--margin-bottom) - 1.125rem);
   margin: 0;
-  padding: 0.125rem 0.4rem;
-  background: var(--paper);
+  font: 0.6875rem / 1.2 var(--lettering);
+  letter-spacing: 0.03em;
   color: var(--pencil-text);
-  font: 0.6875rem / 1.4 var(--lettering);
-  letter-spacing: 0.02em;
-}
-
-.chart .maplibregl-ctrl-attrib a {
-  color: var(--pencil-text);
-  text-decoration: none;
+  white-space: nowrap;
 }
 
 /* Degree labels in the margin, each with a tick across the neatline. */
@@ -297,7 +291,7 @@ html:not(.js) .caption {
   fill: var(--ink);
   paint-order: stroke;
   stroke: var(--paper);
-  stroke-width: 3.5px;
+  stroke-width: 3px;
   stroke-linejoin: round;
 }
 
@@ -1351,6 +1345,16 @@ html:not(.js) .record__controls {
   white-space: nowrap;
 }
 
+/* The figures' lettering on a halo of paper, as the chart's is, so a label
+   that meets a line stays legible. */
+.record__plot text,
+.timeline__axis text {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 .record__plot text {
   font-family: var(--lettering);
   font-size: 10.5px;
@@ -1775,6 +1779,13 @@ html:not(.js) .timeline__axis {
 
   .caption:empty {
     display: none;
+  }
+
+  /* The basemap's credit at the foot of the margin, under the day scale. */
+  .chart-credit {
+    bottom: 0.3125rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.02em;
   }
 
   /* The readout in three lines of two, small, to leave the band clear. */

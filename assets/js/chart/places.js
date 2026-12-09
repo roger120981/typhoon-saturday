@@ -8,10 +8,12 @@
 // The approach is our estimate (the `closest_approach` map layer): the line
 // runs from the circuit to the storm's centre on the JTWC track at that
 // moment, lettered with the distance in the reader's units and marked as an
-// estimate.
+// estimate. On a wide chart the lettering runs along the line; on a narrow
+// one, where it would cross the circuit's name and the track, it is a level
+// callout of two lines on a leader from the line's middle.
 
 import { display, figure } from "../units.js";
-import { placeLabel } from "./labels.js";
+import { isClear, LINE, leaderTo, placeLabel } from "./labels.js";
 import { drawOn, set, show, svg, text } from "./svg.js";
 
 const TICK = 6;
@@ -44,22 +46,59 @@ export function approachBand(a, b, above, below) {
   return [[a, b], along(-10, above), along(10, below)];
 }
 
-function createApproach(layer, { from, to, time }) {
+// Below this chart width the approach is lettered as a callout.
+const CALLOUT_WIDTH = 600;
+
+export function approachLettering(frame) {
+  return frame.width < CALLOUT_WIDTH ? "callout" : "along";
+}
+
+// Where the callout (`lines` lines, `width` px wide) goes from the line's
+// middle: on the first row, below it then above it and further out, at the
+// place along the row nearest the middle that is clear. Else as a label
+// goes (`placeLabel`), centred below the middle.
+const ROWS = [44, -36, 76, -68, 108, -100];
+const STEP = 8;
+
+export function approachCallout([mx, my], width, frame, taken = [], paths = [], lines = 2) {
+  const half = width / 2;
+  const centres = [];
+  for (let x = half + 4; x <= frame.width - half - 4; x += STEP) centres.push(x);
+  centres.sort((a, b) => Math.abs(a - mx) - Math.abs(b - mx));
+
+  for (const row of ROWS) {
+    // A row above the line rises by the lines below its first.
+    const dy = row < 0 ? row - (lines - 1) * LINE : row;
+    for (const x of centres) {
+      const spot = placeLabel([mx, my], width, [{ dx: x - mx, dy, anchor: "middle" }], frame, taken, paths, lines);
+      if (isClear(spot.box, frame, taken, paths)) return spot;
+    }
+  }
+  return placeLabel([mx, my], width, [{ dx: 0, dy: ROWS[0], anchor: "middle" }], frame, taken, paths, lines);
+}
+
+function createApproach(layer, { from, to, time, track = [] }) {
   const group = svg("g", { class: "approach" }, layer);
   const line = svg("path", { class: "dimension", pathLength: 1, "stroke-dasharray": "1 1" }, group);
   const ticks = svg("path", { class: "dimension-tick" }, group);
   const label = svg("g", { class: "dimension-label" }, group);
   const above = svg("text", { "text-anchor": "middle", y: -6 }, label);
   const below = svg("text", { "text-anchor": "middle", y: 14, class: "dimension-note" }, label);
-  let drawn = false;
+  const callout = svg("g", { class: "dimension-label dimension-callout" }, group);
+  const leader = svg("path", { class: "leader" }, callout);
+  const first = svg("text", {}, callout);
+  let inked = false;
   let units = null;
 
   return {
-    draw(state, { project, reducedMotion, units: system, drawn }) {
+    draw(state, { project, frame, reducedMotion, units: system, drawn }) {
       const visible = state.approach && state.time >= time;
       show(group, visible);
       if (!visible) {
-        drawn = false;
+        // (A lettering shown on its own would show through the group.)
+        show(label, false);
+        show(callout, false);
+        inked = false;
         return;
       }
 
@@ -75,7 +114,6 @@ function createApproach(layer, { from, to, time }) {
       });
 
       const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      set(label, { transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${readableAngle(a, b).toFixed(1)})` });
 
       if (units !== system) {
         units = system;
@@ -84,10 +122,54 @@ function createApproach(layer, { from, to, time }) {
       }
 
       // The storm, lettered after the line, keeps its labels off it.
-      drawn.paths.push(...approachBand(a, b, above.textContent.length * LETTER, below.textContent.length * LETTER));
+      const along = approachLettering(frame) === "along";
+      show(label, along);
+      show(callout, !along);
+      if (along) {
+        set(label, { transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${readableAngle(a, b).toFixed(1)})` });
+        drawn.paths.push(...approachBand(a, b, above.textContent.length * LETTER, below.textContent.length * LETTER));
+      } else {
+        // Two lines, or where they find no clear place, three narrower ones
+        // (the time's zone is in the legend).
+        // (The storm is drawn after the line, but its track runs where it
+        // runs: the callout keeps off all of it.)
+        const distance = display(figure("190", "km"), system);
+        const wordings = [
+          [`Closest approach, about ${distance}`, "our estimate, about 16:20 JST"],
+          ["Closest approach,", `about ${distance},`, "our estimate, about 16:20"],
+        ];
+        const avoid = [...drawn.paths, [a, b], track.map(project)];
+        const fit = (lines) =>
+          approachCallout([mx, my], Math.max(...lines.map((line) => line.length)) * LETTER, frame, drawn.taken, avoid, lines.length);
+        let lines = wordings[0];
+        let place = fit(lines);
+        if (!isClear(place.box, frame, drawn.taken, avoid)) {
+          const narrower = fit(wordings[1]);
+          if (isClear(narrower.box, frame, drawn.taken, avoid)) [lines, place] = [wordings[1], narrower];
+        }
 
-      if (!drawn) {
-        drawn = true;
+        const x = (mx + place.dx).toFixed(1);
+        set(first, { x, y: (my + place.dy).toFixed(1), "text-anchor": place.anchor });
+        first.replaceChildren(
+          ...lines.map((line, index) => {
+            const span = svg("tspan", { x, dy: index === 0 ? 0 : LINE });
+            if (index === lines.length - 1) span.setAttribute("class", "dimension-note");
+            span.textContent = line;
+            return span;
+          }),
+        );
+        const below = place.box.top > my;
+        const { from: start, to: end } =
+          place.anchor === "middle"
+            ? { from: [0, below ? 4 : -4], to: [0, below ? place.box.top - my - 2 : place.box.bottom - my + 2] }
+            : leaderTo([mx, my], place);
+        set(leader, { d: `M${(mx + start[0]).toFixed(1)} ${(my + start[1]).toFixed(1)}L${(mx + end[0]).toFixed(1)} ${(my + end[1]).toFixed(1)}` });
+        drawn.paths.push([a, b]);
+        drawn.taken.push(place.box);
+      }
+
+      if (!inked) {
+        inked = true;
         drawOn(line, reducedMotion, 900);
       }
     },
@@ -184,14 +266,14 @@ function createStruck(layer, features) {
   };
 }
 
-export function createPlaces({ sheet, approach, places }) {
+export function createPlaces({ sheet, approach, places, track = [] }) {
   const layer = svg("g", { class: "places" }, sheet);
   const parts = [];
 
   const line = approach?.features?.find((feature) => feature.properties?.id === "jtwc_line");
   if (line) {
     const [from, to] = line.geometry.coordinates;
-    parts.push({ approach: true, ...createApproach(layer, { from, to, time: Date.parse(line.properties.time_utc) }) });
+    parts.push({ approach: true, ...createApproach(layer, { from, to, time: Date.parse(line.properties.time_utc), track }) });
   }
 
   if (places?.features) parts.push(createStruck(layer, places.features));

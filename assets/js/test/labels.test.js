@@ -64,7 +64,7 @@ test("passes over a place a line on the chart runs through", () => {
   assert.equal(placeLabel([200, 100], 80, [left, right, { dx: -10, dy: 40, anchor: "end" }], frame, [], [track]).dy, 40);
 });
 
-test("passes over a place at the frame's foot, where the attribution sits", () => {
+test("passes over a place the frame's foot cuts", () => {
   const above = { dx: -10, dy: -20, anchor: "end" };
 
   assert.equal(placeLabel([200, 280], 80, [left, above], frame).dy, -20);
@@ -92,7 +92,7 @@ test("letters a ring that runs out of the frame on the arc that stays in it", ()
 
   assert.ok(spot.x > 4 && spot.x < 396);
   assert.ok(spot.box.left >= 4 && spot.box.right <= 396);
-  assert.ok(spot.box.top >= 4 && spot.box.bottom <= 300 - 24);
+  assert.ok(spot.box.top >= 4 && spot.box.bottom <= 300 - 4);
 });
 
 test("keeps a ring's label off the other rings' lines and the labels placed", () => {
@@ -143,4 +143,12 @@ test("keeps the note off what is drawn, in a corner of the band if need be", () 
   assert.deepEqual(noteSpot(label, note, sheet, band, busy), { left: 580, top: 20, right: 780, bottom: 80 });
   assert.equal(noteSpot(label, note, sheet, band, [{ left: 0, right: 800, top: 0, bottom: 600 }]), null);
   assert.deepEqual(noteSpot(null, note, sheet, band), { left: 580, top: 20, right: 780, bottom: 80 });
+});
+
+test("a label of several lines holds their height below its first baseline", () => {
+  const placed = placeLabel([200, 100], 80, [right], frame, [], [], 3);
+  assert.deepEqual(placed.box, { left: 210, right: 290, top: 110, bottom: 149 });
+  // A place whose lower lines the frame's foot would cut is passed over.
+  const low = placeLabel([200, 250], 80, [right, { dx: 10, dy: -20, anchor: "start" }], frame, [], [], 3);
+  assert.equal(low.dy, -20);
 });

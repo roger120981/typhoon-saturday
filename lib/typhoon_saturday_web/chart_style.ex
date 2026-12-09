@@ -12,8 +12,9 @@ defmodule TyphoonSaturdayWeb.ChartStyle do
   (`assets/js/chart/graticule.js`).
 
   The tiles' TileJSON carries OpenFreeMap's attribution ("OpenFreeMap
-  © OpenMapTiles Data from OpenStreetMap"), which the map's attribution
-  control shows.
+  © OpenMapTiles Data from OpenStreetMap"). The page letters it in the
+  chart's bottom margin, under the frame, where no note covers it, rather
+  than in a control on the map.
   """
 
   alias TyphoonSaturdayWeb.Endpoint
