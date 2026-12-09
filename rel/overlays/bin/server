@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+cd -P -- "$(dirname -- "$0")"
+
+# Hologram takes its environment from HOLOGRAM_ENV or MIX_ENV, neither of
+# which a release sets, and only starts on its own in production.
+export HOLOGRAM_ENV="${HOLOGRAM_ENV:-prod}"
+
+PHX_SERVER=true exec ./typhoon_saturday start

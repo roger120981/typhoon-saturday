@@ -1,0 +1,48 @@
+# Runs the story on a server whose existing reverse proxy terminates TLS.
+#
+# The app publishes no port. It joins the proxy's external network, where the
+# proxy reaches it as interactives-app:3000.
+#
+#   APP_IMAGE / APP_TAG   the image to run
+#   EDGE_NETWORK          the proxy's external network (default: edge)
+#
+# Its own settings come from app.env, see app.env.example.
+
+name: typhoon-saturday
+
+services:
+  app:
+    image: ${APP_IMAGE:-typhoon-saturday}:${APP_TAG:-latest}
+    restart: unless-stopped
+    env_file: app.env
+    environment:
+      PORT: "3000"
+    networks:
+      edge:
+        aliases:
+          - interactives-app
+    # The slim image has no curl, so the check speaks HTTP through bash.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/3000
+          && printf 'GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          && grep -q '"status":"ok"' <&3
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  edge:
+    name: ${EDGE_NETWORK:-edge}
+    external: true

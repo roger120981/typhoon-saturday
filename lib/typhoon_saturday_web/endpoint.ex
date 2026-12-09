@@ -14,6 +14,9 @@ defmodule TyphoonSaturdayWeb.Endpoint do
   # Health checks are answered before anything else, see the plug's docs.
   plug TyphoonSaturdayWeb.Plugs.Health
 
+  # The app runs behind a TLS-terminating reverse proxy.
+  plug TyphoonSaturdayWeb.Plugs.ForwardedHeaders
+
   # Serve at "/" the static files from "priv/static" directory.
   #
   # When code reloading is disabled (e.g., in production),
@@ -44,6 +47,18 @@ defmodule TyphoonSaturdayWeb.Endpoint do
   plug Plug.Head
   plug Plug.Session, @session_options
 
+  plug :reject_sourcemaps
   plug Hologram.Router
   plug TyphoonSaturdayWeb.Router
+
+  # Hologram's router serves a sourcemap beside every bundle, several times
+  # the bundle's size. Only development serves them.
+  defp reject_sourcemaps(conn, _opts) do
+    if String.ends_with?(conn.request_path, ".map") and
+         not Application.get_env(:typhoon_saturday, :serve_sourcemaps, false) do
+      conn |> send_resp(404, "") |> halt()
+    else
+      conn
+    end
+  end
 end

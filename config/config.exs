@@ -33,6 +33,10 @@ config :esbuild,
     cd: Path.expand("../assets", __DIR__)
   ]
 
+# `mix phx.digest` also compresses MapLibre's worker, an .mjs module.
+config :phoenix,
+  gzippable_exts: ~w(.js .mjs .map .css .txt .text .html .json .svg .eot .ttf)
+
 # Configure Elixir's Logger
 config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
