@@ -27,8 +27,13 @@ defmodule TyphoonSaturday.Content.SnapshotTest do
     assert Snapshot.dataset("missing") == :error
   end
 
-  test "the bundled snapshot is the current seed; run mix cms.snapshot after changing it" do
-    assert File.read!(Snapshot.path()) == Snapshot.encode(Snapshot.from_seed(Seed.entries()))
+  test "a snapshot taken from the seed is the current seed; run mix cms.snapshot after changing it" do
+    snapshot = File.read!(Snapshot.path())
+
+    # A snapshot taken from the CMS (--from-cms) holds the editors' version instead.
+    if Jason.decode!(snapshot)["source"] == "seed" do
+      assert snapshot == Snapshot.encode(Snapshot.from_seed(Seed.entries()))
+    end
   end
 
   test "is shaped like the CMS's answers and holds no key" do
