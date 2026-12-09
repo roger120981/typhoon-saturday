@@ -2,7 +2,9 @@ defmodule TyphoonSaturdayWeb.StoryPage do
   @moduledoc """
   The story: a header and its chapters, scrolling over one sticky map.
 
-  The server renders all of the text, so the story reads without JavaScript.
+  The server renders all of the text, notices and source credits included,
+  so the story reads without JavaScript. The datasets the map draws are not
+  part of the page: they are fetched from `/data/<key>.json`.
   In the browser, `assets/js/story_scroll.js` watches the chapters and
   dispatches `:enter_chapter` only when the active chapter changes; the action
   marks the chapter as current and moves the map's camera to it. Scrolling
@@ -59,6 +61,9 @@ defmodule TyphoonSaturdayWeb.StoryPage do
         <header class="story-header">
           <h1>{@story.title}</h1>
           <p class="story-dek">{@story.dek}</p>
+          {%if @story.byline}
+            <p class="story-byline">{@story.byline}</p>
+          {/if}
         </header>
         {%for chapter <- @story.chapters}
           <section
@@ -69,10 +74,34 @@ defmodule TyphoonSaturdayWeb.StoryPage do
           >
             <div class="chapter__card">
               <h2>{chapter.title}</h2>
-              <p>{chapter.body}</p>
+              {%for paragraph <- chapter.paragraphs}
+                <p>{paragraph}</p>
+              {/for}
             </div>
           </section>
         {/for}
+        <footer class="story-footer">
+          <ul class="story-notices">
+            {%for notice <- @story.notices}
+              <li>{notice}</li>
+            {/for}
+          </ul>
+          <h2>Sources</h2>
+          <ul class="story-credits">
+            {%for credit <- @story.credits}
+              <li>
+                {%if credit.url}
+                  <a href={credit.url} rel="noopener">{credit.credit}</a>
+                {%else}
+                  {credit.credit}
+                {/if}
+                {%if credit.licence}
+                  <span class="story-credits__licence">{credit.licence}</span>
+                {/if}
+              </li>
+            {/for}
+          </ul>
+        </footer>
       </article>
     </main>
     """

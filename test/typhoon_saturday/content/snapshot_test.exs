@@ -1,0 +1,45 @@
+defmodule TyphoonSaturday.Content.SnapshotTest do
+  use ExUnit.Case, async: true
+
+  import TyphoonSaturday.ContentContract
+
+  alias TyphoonSaturday.CMS.Seed
+  alias TyphoonSaturday.Content
+  alias TyphoonSaturday.Content.Snapshot
+
+  test "implements the content behaviour" do
+    behaviours = Snapshot.module_info(:attributes) |> Keyword.get_values(:behaviour)
+    assert [Content] in behaviours
+  end
+
+  test "its story satisfies the content contract" do
+    assert_valid_story(Snapshot.story())
+  end
+
+  test "is the adapter the content boundary reads from outside production" do
+    assert Content.story() == Snapshot.story()
+    assert {:ok, %{key: "timeline"}} = Content.dataset("timeline")
+  end
+
+  test "serves datasets by key" do
+    assert {:ok, dataset} = Snapshot.dataset("tategahana_water_level")
+    assert Jason.decode!(dataset.body)["series"]["unit"] == "m"
+    assert Snapshot.dataset("missing") == :error
+  end
+
+  test "the bundled snapshot is the current seed; run mix cms.snapshot after changing it" do
+    assert File.read!(Snapshot.path()) == Snapshot.encode(Snapshot.from_seed(Seed.entries()))
+  end
+
+  test "is shaped like the CMS's answers and holds no key" do
+    snapshot = File.read!(Snapshot.path())
+    decoded = Jason.decode!(snapshot)
+
+    assert decoded["format"] == 1
+
+    assert %{"id" => "seed:chapter:" <> _, "status" => "published", "data" => _, "relations" => _} =
+             hd(decoded["entries"]["chapter"])
+
+    refute snapshot =~ ~r/cms_[0-9a-f]{8}/
+  end
+end

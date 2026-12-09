@@ -20,9 +20,10 @@ config :typhoon_saturday, TyphoonSaturdayWeb.Endpoint,
   ],
   pubsub_server: TyphoonSaturday.PubSub
 
-# Where the story's content comes from. The fixture holds placeholder content;
-# a CMS-backed adapter implementing TyphoonSaturday.Content can replace it.
-config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.Fixture
+# Where the story's content comes from: the snapshot bundled in
+# priv/cms/snapshot.json. config/runtime.exs switches to the CMS when CMS_URL
+# is set; see TyphoonSaturday.Content.
+config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.Snapshot
 
 # Configure esbuild (the version is required). It builds the app's own script
 # and stylesheet; Hologram bundles the pages, holo_map and MapLibre itself.

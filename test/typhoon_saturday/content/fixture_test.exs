@@ -16,7 +16,7 @@ defmodule TyphoonSaturday.Content.FixtureTest do
     assert_valid_story(Fixture.story())
   end
 
-  test "is the adapter the content boundary reads from" do
-    assert Content.story() == Fixture.story()
+  test "has no datasets" do
+    assert Fixture.dataset("timeline") == :error
   end
 end

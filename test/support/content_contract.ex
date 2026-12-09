@@ -14,11 +14,20 @@ defmodule TyphoonSaturday.ContentContract do
   @modes ~w(fly ease jump)
   @slug ~r/\A[a-z0-9]+(-[a-z0-9]+)*\z/
   @hex_color ~r/\A#[0-9a-fA-F]{6}\z/
+  @key ~r/\A[a-z0-9]+([_-][a-z0-9]+)*\z/
 
   def assert_valid_story(story) do
     assert is_struct(story, Story)
     assert_text(story.title, "story title")
     assert_text(story.dek, "story dek")
+    assert is_nil(story.byline) or is_binary(story.byline)
+    assert is_list(story.notices) and Enum.all?(story.notices, &is_binary/1)
+
+    for credit <- story.credits do
+      assert_text(credit.name, "credit name")
+      assert_text(credit.credit, "credit line of #{credit.name}")
+      assert is_nil(credit.url) or credit.url =~ ~r{\Ahttps://}, "credit URL of #{credit.name}"
+    end
 
     assert length(story.chapters) == @chapter_count,
            "expected #{@chapter_count} chapters, got #{length(story.chapters)}"
@@ -33,7 +42,20 @@ defmodule TyphoonSaturday.ContentContract do
     assert is_struct(chapter, Chapter)
     assert is_binary(chapter.id) and chapter.id =~ @slug, "bad chapter id #{inspect(chapter.id)}"
     assert_text(chapter.title, "title of #{chapter.id}")
-    assert_text(chapter.body, "body of #{chapter.id}")
+
+    assert is_list(chapter.paragraphs) and length(chapter.paragraphs) in 1..12,
+           "#{chapter.id} must have 1 to 12 paragraphs"
+
+    for paragraph <- chapter.paragraphs, do: assert_text(paragraph, "paragraph of #{chapter.id}")
+
+    for {list, label} <- [
+          {chapter.datasets, "datasets"},
+          {chapter.events, "events"},
+          {chapter.shots, "shots"}
+        ] do
+      assert is_list(list) and Enum.all?(list, &(is_binary(&1) and &1 =~ @key)),
+             "#{label} of #{chapter.id} must be a list of keys, got #{inspect(list)}"
+    end
 
     assert is_binary(chapter.accent) and chapter.accent =~ @hex_color,
            "accent of #{chapter.id} must be a #rrggbb color, got #{inspect(chapter.accent)}"

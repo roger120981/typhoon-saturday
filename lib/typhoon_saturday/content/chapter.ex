@@ -2,19 +2,26 @@ defmodule TyphoonSaturday.Content.Chapter do
   @moduledoc """
   One chapter of the story.
 
-  `id` is a slug, used as the section's HTML id. `accent` is a `#rrggbb`
-  color. `camera` is where the map goes when the chapter becomes active, see
-  `t:TyphoonSaturday.Content.camera/0`.
+  `id` is a slug, used as the section's HTML id. `paragraphs` is the copy,
+  plain text. `accent` is a `#rrggbb` color. `camera` is where the map goes
+  when the chapter becomes active, see `t:TyphoonSaturday.Content.camera/0`.
+
+  `datasets`, `events` and `shots` are the keys of what the chapter shows:
+  datasets served at `/data/<key>.json`, and the keys of entries in the
+  `timeline` and `shots` datasets.
   """
 
-  @enforce_keys [:id, :title, :body, :accent, :camera]
-  defstruct [:id, :title, :body, :accent, :camera]
+  @enforce_keys [:id, :title, :paragraphs, :accent, :camera]
+  defstruct [:id, :title, :paragraphs, :accent, :camera, datasets: [], events: [], shots: []]
 
   @type t :: %__MODULE__{
           id: String.t(),
           title: String.t(),
-          body: String.t(),
+          paragraphs: [String.t()],
           accent: String.t(),
-          camera: TyphoonSaturday.Content.camera()
+          camera: TyphoonSaturday.Content.camera(),
+          datasets: [String.t()],
+          events: [String.t()],
+          shots: [String.t()]
         }
 end
