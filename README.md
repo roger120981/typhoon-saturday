@@ -25,7 +25,7 @@ How it fits together:
 
 - `app/pages/story_page.ex` is the only page. It server-renders the story's text, so it reads without JavaScript, over one sticky `HoloMap.Map`.
 - `assets/js/story_scroll.js` watches the chapters and dispatches the page's `enter_chapter` action only when the active chapter changes. The action marks the chapter and moves the camera through `HoloMap.API`.
-- `TyphoonSaturday.Content` is the content boundary. The adapter is set in `config/config.exs`; `TyphoonSaturday.Content.Fixture` holds placeholder content until the CMS adapter replaces it.
+- `TyphoonSaturday.Content` is the content boundary: the story and the JSON datasets at `/data/<key>.json`. It serves the snapshot bundled in `priv/cms/snapshot.json` by default, or the headless CMS when `CMS_URL` is set (see [Content](#content)).
 - The basemap is [OpenFreeMap](https://openfreemap.org)'s dark style, which needs no key.
 
 ## Data
@@ -52,6 +52,22 @@ Sources and required credits:
 - **IBTrACS** (cross-check of the JTWC track): Gahtan, J., K. R. Knapp, C. J. Schreck, H. J. Diamond, J. P. Kossin and M. C. Kruk (2024). International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4r01. NOAA National Centers for Environmental Information, doi:10.25921/82ty-9e16. And Knapp, K. R., M. C. Kruk, D. H. Levinson, H. J. Diamond and C. J. Neumann (2010). The International Best Track Archive for Climate Stewardship (IBTrACS): Unifying tropical cyclone best track data. Bulletin of the American Meteorological Society, 91, 363-376, doi:10.1175/2009BAMS2755.1.
 - Race dates come from the Formula 1 results archive and circuit dates from the Suzuka Circuit operator's company history. Only dates and facts are cited; nothing is copied.
 
+## Content
+
+The story's copy and datasets live in the headless CMS. [`docs/content-model.md`](docs/content-model.md) describes the content model, how the app reads it and the production steps.
+
+```console
+$ mix cms.load --dry-run     # the plan, offline
+$ CMS_URL=https://cms.example.org CMS_WRITE_KEY=... mix cms.load
+$ mix cms.snapshot           # rewrite priv/cms/snapshot.json from the seed
+```
+
+- `priv/cms/seed/story.json` holds the editorial content: the copy, notices, credits, accents, map cameras, camera shots and disruption ratings. The datasets come from `data/out` and the narration transcripts from `data/narration/cues.json`. The recordings are served from `priv/static/audio/narration`; they were made with a synthetic voice.
+- `mix cms.load` creates the missing content types and fields, then creates, updates and publishes entries. Run again, it only writes what changed. It reads `CMS_URL` and `CMS_WRITE_KEY` and never prints the key.
+- The app reads the CMS server-side with a read-only key (`CMS_URL`, `CMS_READ_KEY`). It caches the content for `CMS_CACHE_TTL_SECONDS` (default 300). It keeps serving the last good content when the CMS fails or sends content the page cannot use, and the bundled snapshot until the CMS first answers. The key never reaches the browser.
+- The CMS's webhook, signed with `CMS_WEBHOOK_SECRET`, refreshes the content early through `POST /cms/refresh`. Without the secret the route answers 404.
+- `GET /data/<key>.json` serves each dataset with a strong ETag and `Cache-Control: public, max-age=300`. `/data/index.json` lists them.
+
 ## Deployment
 
 The app ships as one container for a server with an existing reverse proxy that terminates TLS. The container publishes no port: it joins the proxy's Docker network, where the proxy reaches it on port 3000.
@@ -59,13 +75,14 @@ The app ships as one container for a server with an existing reverse proxy that 
 ```console
 $ docker build -t typhoon-saturday:latest .
 $ cd deploy
-$ cp app.env.example app.env   # set PHX_HOST and SECRET_KEY_BASE
+$ cp app.env.example app.env   # set PHX_HOST, SECRET_KEY_BASE and the CMS settings
 $ docker compose up -d
 ```
 
 - `deploy/compose.yml` takes the image from `APP_IMAGE` and `APP_TAG`, and the proxy's external network from `EDGE_NETWORK` (default `edge`), where the app's alias is `interactives-app`. Point the proxy at `http://interactives-app:3000`.
 - The proxy must send `X-Forwarded-Proto`, which the app trusts only from loopback and private addresses. Plain-HTTP requests without it are redirected to HTTPS.
 - `GET /healthz` answers `{"status":"ok"}`; the container's health check uses it.
+- Without `CMS_URL` the container serves the snapshot it was built with.
 - Without Docker, `MIX_ENV=prod mix do assets.setup + compile + assets.deploy + release` builds the release, and `_build/prod/rel/typhoon_saturday/bin/server` starts it with `PHX_HOST`, `SECRET_KEY_BASE` and optionally `PORT` (default 3000) set.
 
 ## License
