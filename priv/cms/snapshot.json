@@ -298,12 +298,12 @@
           "accent": "#b3261e",
           "body": "Hagibis came ashore on the Izu Peninsula shortly before 19:00 on Saturday. In the mountains at Hakone, 922.5 mm of rain fell in that one calendar day. No weather station in Japan had ever recorded more. Emergency warnings covered Tokyo and twelve prefectures.\n\nRivers rose through the night. In Nagano, the Chikuma reached 12.46 m at the Tategahana gauge at 03:20 on Sunday, a record, and stayed above its planned high water level of 10.75 m for six and a half hours. At Hoyasu a levee gave way along some 70 m.\n\nAcross the country, levees failed in 142 places. The toll: 91 dead and 3 missing (Fire and Disaster Management Agency figures as of 10 April 2020).",
           "camera": {
-            "bearing": -10,
-            "center": [138.6, 35.85],
+            "bearing": 0,
+            "center": [138.95, 35.05],
             "duration_ms": 3500,
             "mode": "ease",
-            "pitch": 30,
-            "zoom": 7.4
+            "pitch": 0,
+            "zoom": 8.4
           },
           "key": "where-the-storm-landed",
           "narration": {
@@ -371,7 +371,7 @@
             ]
           },
           "position": 4,
-          "seed_hash": "1cd28f4989c1b64ae4841980c6f69ae1137d15e25cc004016f6d32a3a3e8111f",
+          "seed_hash": "e9a578f1d0532036621c084eb0caeaef298067eaa61dd2ab3585b63702e033f7",
           "title": "Where the storm landed"
         },
         "id": "seed:chapter:where-the-storm-landed",

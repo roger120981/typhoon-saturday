@@ -139,3 +139,9 @@ test("with reduced motion, records are complete and the lap stands finished", ()
   assert.equal(chartState("where-the-storm-landed", 0.05, { finished: true, marks }).time, at("2019-10-13T00:00:00Z"));
   assert.equal(chartState("sunday-10-am", 0.1, { finished: true, marks }).lap, 1);
 });
+
+test("close in on the Chikuma, the storm's rings stand aside", () => {
+  const marks = { p2: 0.3, "stage:start": 0.4, "stage:end": 0.7 };
+  assert.equal(chartState("where-the-storm-landed", 0.1, { marks }).rings, true);
+  assert.equal(chartState("where-the-storm-landed", 0.5, { marks }).rings, false);
+});

@@ -213,7 +213,7 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
   return {
     // `state` is the plan's (`../story/plan.js`); `project` maps [lng, lat]
     // to [x, y] on the sheet.
-    draw(state, { project, frame, zoom, units, reducedMotion, isWater = () => true }) {
+    draw(state, { project, frame, zoom, units, reducedMotion, isWater = () => true, drawn = { taken: [], paths: [] } }) {
       const plotted = stateAt(fixes, state.plotted);
       const inked = state.inked === null ? null : stateAt(fixes, state.inked);
       const current = inked ?? plotted;
@@ -262,6 +262,10 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
       });
 
       drawReadout(current.fix, state.inked ?? state.plotted, state.readout, units);
+
+      // What the storm holds of the sheet, for the layers lettered after it.
+      drawn.taken.push(...taken);
+      drawn.paths.push(...paths);
     },
 
     // The figures in the readout follow the reader's units.

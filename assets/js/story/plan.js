@@ -35,7 +35,7 @@ const DEFAULT_MARKS = { p2: 0.35, p3: 0.7, "stage:start": 0.45, "stage:end": 0.7
 const WEEKEND = [at("2019-10-09T15:00:00Z"), at("2019-10-13T15:00:00Z")];
 
 // Each chapter's `time` is its keyframes. Its `stages` switch the camera,
-// and the storm's readout, from a progress or mark on; `circuit` is the
+// the storm's readout and its rings, from a progress or mark on; `circuit` is the
 // stretch over which the circuit is drawn, `lap` the one over which the
 // reconstructed lap runs. `approach` draws the storm's closest approach to
 // the circuit once the chart reaches it; `places` marks the places the
@@ -59,7 +59,7 @@ const PLANS = {
     time: [[0, SUNDAY], ["stage:start", SUNDAY], ["stage:end", SUNDAY_DAWN], [1, HELD_TIME]],
     stages: [
       { from: 0, camera: "content" },
-      { from: "p2", camera: "chikuma" },
+      { from: "p2", camera: "chikuma", rings: false },
     ],
     places: true,
   },
@@ -89,7 +89,7 @@ export const CAMERAS = {
   // The Chikuma in Nagano: the Tategahana gauge and the Hoyasu breach.
   chikuma: {
     center: [138.29, 36.705],
-    zoom: 10.6,
+    zoom: 11.2,
     pitch: 0,
     bearing: 0,
     duration_ms: 3500,
@@ -150,7 +150,7 @@ export function chartState(sectionId, progress, { finished = false, marks = {} }
     circuit,
     lap,
     readout: stage.readout ?? plan.readout ?? true,
-    rings: plan.rings ?? true,
+    rings: stage.rings ?? plan.rings ?? true,
     approach: plan.approach ?? false,
     places: plan.places ?? false,
     milestones: !plan.places,

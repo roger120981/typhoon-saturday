@@ -41,6 +41,10 @@
   --pencil: #71808a; /* linework only: 3.4:1 on paper */
   --pencil-text: #56636f; /* secondary lettering: 5.2:1 on paper */
   --ink-wash: rgb(28 53 84 / 0.1);
+  /* The paper of the notes that scroll over the chart, a shade short of
+     opaque: Chrome culls a WebGL canvas under an opaque layer and, once a
+     note has scrolled on, can leave the chart unpainted where it was. */
+  --sheet: rgb(232 237 238 / 0.996);
 
   /* Lettering */
   --lettering: "Routed Gothic", "Avenir Next", "Segoe UI", sans-serif;
@@ -500,6 +504,28 @@ text.place--small {
   display: none;
 }
 
+/* The places the storm struck (chapter 4): landfall and breach in red. */
+.struck-mark {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.struck-mark--solid {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1px;
+}
+
+.struck-place--warning .struck-mark {
+  stroke: var(--red);
+  stroke-width: 2px;
+}
+
+.chart__sheet text.struck-label--warning {
+  fill: var(--red);
+}
+
 /* The storm's closest approach to the circuit: a draftsman's dimension
    line, ticked at both ends and lettered along its length. */
 .dimension {
@@ -873,7 +899,7 @@ text.place--small {
   width: var(--column);
   margin-left: var(--column-left);
   padding: 1.125rem 1.375rem 1.25rem;
-  background: var(--paper);
+  background: var(--sheet);
 }
 
 .copy {
@@ -913,7 +939,7 @@ text.place--small {
   width: min(40rem, calc(100vw - 2 * var(--column-left)));
   margin-left: var(--column-left);
   padding: 1.5rem 1.75rem 1.75rem;
-  background: var(--paper);
+  background: var(--sheet);
 }
 
 .cover__heading {
@@ -947,7 +973,7 @@ text.place--small {
 .cover__notes {
   width: min(20rem, 100%);
   padding: 0.75rem 1rem;
-  background: var(--paper);
+  background: var(--sheet);
   font-family: var(--lettering);
   font-size: var(--size-label);
   line-height: 1.5;
@@ -970,7 +996,7 @@ text.place--small {
 .legend {
   width: min(24rem, 100%);
   padding: 0.75rem 1rem 0.875rem;
-  background: var(--paper);
+  background: var(--sheet);
   border: 1px solid var(--ink);
   font-family: var(--lettering);
   font-size: var(--size-label);
@@ -1186,7 +1212,8 @@ html:not(.js) .stage__run {
   overflow: visible;
 }
 
-.record--rain .record__plot {
+.record--rain .record__plot,
+.record--tategahana .record__plot {
   height: clamp(7.5rem, 21svh, 11.5rem);
 }
 
@@ -1282,6 +1309,27 @@ html:not(.js) .record__plot {
   stroke-width: 1.5px;
 }
 
+.rec-threshold {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 1px;
+}
+
+.rec-join {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+}
+
+.rec-reading {
+  fill: var(--ink);
+}
+
+.record__plot .rec-label--warning text {
+  fill: var(--red);
+}
+
 .rec-label text {
   paint-order: stroke;
   stroke: var(--paper);
@@ -1300,7 +1348,7 @@ html:not(.js) .record__plot {
   width: min(64rem, calc(100vw - 2 * var(--column-left)));
   margin: 0 0 calc(var(--margin-bottom) + 3rem) var(--column-left);
   padding: 1.5rem 1.75rem 1.75rem;
-  background: var(--paper);
+  background: var(--sheet);
   border: 1px solid var(--ink);
   font-size: var(--size-small);
   line-height: 1.55;
@@ -1483,7 +1531,8 @@ html:not(.js) .record__plot {
     height: 3.75rem;
   }
 
-  .record--rain .record__plot {
+  .record--rain .record__plot,
+  .record--tategahana .record__plot {
     height: 5.75rem;
   }
 

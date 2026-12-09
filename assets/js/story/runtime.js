@@ -78,12 +78,13 @@ async function layersFor(chart) {
   ]);
   const layers = [];
 
-  layers.push(
-    createPlaces({
-      sheet: chart.sheet,
-      approach: approach.status === "fulfilled" ? approach.value.geojson : null,
-    }),
-  );
+  // The places lie beneath the storm on the sheet, but are lettered after
+  // it, clear of what it has drawn.
+  const marked = createPlaces({
+    sheet: chart.sheet,
+    approach: approach.status === "fulfilled" ? approach.value.geojson : null,
+    places: places.status === "fulfilled" ? places.value.geojson : null,
+  });
 
   if (track.status === "fulfilled") {
     layers.push(
@@ -94,6 +95,7 @@ async function layersFor(chart) {
       }),
     );
   }
+  layers.push(marked);
 
   if (circuit.status === "fulfilled" && places.status === "fulfilled") {
     const features = circuit.value.geojson.features;
@@ -222,6 +224,7 @@ export async function start(doc = document) {
       zoom: map.getZoom(),
       units: units.current(),
       reducedMotion: reduced.matches,
+      drawn: { taken: [], paths: [] },
     };
     for (const layer of layers) layer.draw(state, env);
     graticule.update(layout);

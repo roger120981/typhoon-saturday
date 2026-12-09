@@ -135,7 +135,7 @@
         "Across the country, levees failed in 142 places. The toll: 91 dead and 3 missing (Fire and Disaster Management Agency figures as of 10 April 2020)."
       ],
       "accent": "#b3261e",
-      "camera": {"center": [138.6, 35.85], "zoom": 7.4, "pitch": 30, "bearing": -10, "duration_ms": 3500, "mode": "ease"},
+      "camera": {"center": [138.95, 35.05], "zoom": 8.4, "pitch": 0, "bearing": 0, "duration_ms": 3500, "mode": "ease"},
       "narration": "04.mp3",
       "storm_tracks": ["hagibis_track_jtwc"],
       "series": ["hakone_rain_10min", "hakone_rain_cumulative", "tategahana_water_level"],

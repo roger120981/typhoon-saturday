@@ -271,7 +271,77 @@ function windRecord(node, window, data) {
   };
 }
 
+// -- The Chikuma at Tategahana: six stated levels, never a smooth line ------
+//
+// The flash report states six levels, not a hydrograph: each is a dot, set
+// down once the chart's time reaches it, and consecutive dots are joined by
+// a dashed pencil line that says only "between these readings". The planned
+// high-water level (from the figure's `data-planned`) is the red rule; the
+// highest stated level is marked as the record.
+
+function tategahanaRecord(node, window, data) {
+  const points = parseSeries(data.tategahana_water_level.series).points.filter(
+    ({ t }) => t >= window[0] && t <= window[1],
+  );
+  const planned = Number(node.closest("figure")?.dataset.planned);
+  const record = extreme(points, "max");
+  const frame = timeRecord(node, { window, step: 3, unit: "m", domain: [0, 15.5], count: 3 });
+  const layer = frame.plot.layer;
+  const rule = svg("path", { class: "rec-threshold" }, layer);
+  const ruleLabel = lettering(layer, "rec-label--warning");
+  const joins = svg("path", { class: "rec-join" }, layer);
+  const joinLabel = lettering(layer, "rec-label--pencil");
+  const dots = points.map(() => svg("circle", { class: "rec-reading", r: 2.5 }, layer));
+  const mark = svg("circle", { class: "rec-extreme", r: 4 }, layer);
+  const markLabel = lettering(layer, "rec-label--ink");
+
+  return {
+    draw(state, { units }) {
+      frame.layout(units);
+      const { x, y } = frame.scales();
+      const plot = frame.plot;
+      const shownPoints = reached(points, state.time).map(({ t, v }) => [x(t), y(v)]);
+
+      show(rule, Number.isFinite(planned));
+      if (Number.isFinite(planned)) {
+        const level = y(planned);
+        set(rule, { d: `M${plot.left()} ${level.toFixed(1)}H${plot.right()}` });
+        ruleLabel.place(plot.left() + 4, level - 4, [`Planned high-water level, ${shown(planned, "m", units)}`], "start");
+      } else {
+        ruleLabel.hide();
+      }
+
+      set(joins, { d: pathOf(shownPoints) });
+      dots.forEach((dot, index) => {
+        const point = shownPoints[index];
+        show(dot, Boolean(point));
+        if (point) set(dot, { cx: point[0].toFixed(1), cy: point[1].toFixed(1) });
+      });
+
+      // Under the first join, which rises to the right: clear of the dots.
+      if (shownPoints.length >= 2) {
+        const [[ax, ay], [bx, by]] = shownPoints;
+        joinLabel.place((ax + bx) / 2 + 6, (ay + by) / 2 + 12, ["Stated readings only"], "start");
+      } else {
+        joinLabel.hide();
+      }
+
+      const reachedRecord = state.time >= record.t;
+      show(mark, reachedRecord);
+      if (reachedRecord) {
+        const [mx, my] = [x(record.t), y(record.v)];
+        set(mark, { cx: mx.toFixed(1), cy: my.toFixed(1) });
+        markLabel.place(mx + 4, my - 9, [`Record ${shown(record.v, "m", units)}, ${clock(record.t)}`]);
+      } else {
+        markLabel.hide();
+      }
+      frame.cursor(state.time);
+    },
+  };
+}
+
 const RECORDS = {
+  tategahana: { draw: tategahanaRecord, datasets: ["tategahana_water_level"] },
   rain: { draw: rainRecord, datasets: ["yokkaichi_rain_10min", "hakone_rain_10min"] },
   pressure: { draw: pressureRecord, datasets: ["yokkaichi_pressure_sea_level"] },
   wind: { draw: windRecord, datasets: ["yokkaichi_wind_mean", "yokkaichi_wind_gust"] },
