@@ -102,6 +102,7 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
       assert lap.id == "lap"
       assert lap.notice == "Illustrative reconstruction, not official telemetry"
       assert text(lap.title) =~ "1:27.064"
+      assert text(lap.title) =~ "slowest at 81.5 km/h"
       assert text(lap.summary) =~ "5.8 km"
     end
 

@@ -504,6 +504,27 @@ text.place--small {
   display: none;
 }
 
+/* The reconstructed lap (chapter 5): the car, the way it heads, and the
+   notice that it is a reconstruction. */
+.lap-car {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2px;
+}
+
+.lap-heading {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+.chart__sheet text.lap-notice {
+  font-style: italic;
+  font-size: 11px;
+  fill: var(--pencil-text);
+}
+
 /* The places the storm struck (chapter 4): landfall and breach in red. */
 .struck-mark {
   fill: var(--paper);
@@ -660,7 +681,8 @@ text.place--small {
 }
 
 .narration__toggle,
-.listen {
+.listen,
+.play {
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
@@ -677,12 +699,14 @@ text.place--small {
 }
 
 .narration__toggle:hover,
-.listen:hover {
+.listen:hover,
+.play:hover {
   background: var(--ink-wash);
 }
 
 .narration__toggle[aria-pressed="true"],
-.listen[aria-pressed="true"] {
+.listen[aria-pressed="true"],
+.play[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
 }
@@ -1213,7 +1237,8 @@ html:not(.js) .stage__run {
 }
 
 .record--rain .record__plot,
-.record--tategahana .record__plot {
+.record--tategahana .record__plot,
+.record--lap .record__plot {
   height: clamp(7.5rem, 21svh, 11.5rem);
 }
 
@@ -1225,6 +1250,35 @@ html:not(.js) .record__plot {
   margin: 0.25rem 0 0;
   font: 0.75rem / 1.4 var(--text);
   color: var(--pencil-text);
+}
+
+/* The lap's controls: Play lap and the lap's clock. */
+.record__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+html:not(.js) .record__controls {
+  display: none;
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.record__clock {
+  margin: 0;
+  font: var(--size-label) / 1.2 var(--lettering);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pencil-text);
+}
+
+.record__elapsed {
+  color: var(--ink);
 }
 
 /* What the drawing shows, as text: read out with JavaScript, shown
@@ -1511,6 +1565,21 @@ html:not(.js) .record__plot {
     display: none;
   }
 
+  /* The readout in three lines of two, small, to leave the band clear. */
+  .readout {
+    top: 0.375rem;
+    right: 0.375rem;
+    grid-template-columns: auto auto;
+    column-gap: 0.625em;
+    padding: 0.25rem 0.4375rem 0.3125rem;
+    font-size: 0.625rem;
+    line-height: 1.4;
+  }
+
+  .readout__agency {
+    margin-top: 0;
+  }
+
   /* A stage's records keep to the lower part of the screen, the chart's
      drawing band above them. */
   .note--records {
@@ -1532,7 +1601,8 @@ html:not(.js) .record__plot {
   }
 
   .record--rain .record__plot,
-  .record--tategahana .record__plot {
+  .record--tategahana .record__plot,
+  .record--lap .record__plot {
     height: 5.75rem;
   }
 

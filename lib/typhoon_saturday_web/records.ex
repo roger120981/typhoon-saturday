@@ -244,13 +244,13 @@ defmodule TyphoonSaturdayWeb.Records do
       id: "lap",
       title:
         Copy.segments(
-          "A modelled #{lap_clock(lap["lap_time_s"])} lap: slowest at #{one(slowest_v)} m/s, #{two(slowest_s / 1000)} km in"
+          "A modelled #{lap_clock(lap["lap_time_s"])} lap: slowest at #{one(slowest_v * 3.6)} km/h, #{two(slowest_s / 1000)} km in"
         ),
       summary:
         Copy.segments(
           "#{@lap_notice}. Speed along a #{one(trace["length_m"] / 1000)} km lap of the circuit's centreline " <>
             "in #{lap_clock(lap["lap_time_s"])}, the 2019 pole time, from a simple model of the track's shape, " <>
-            "not from any car. The model is slowest #{two(slowest_s / 1000)} km into the lap, at #{one(slowest_v)} m/s."
+            "not from any car. The model is slowest #{two(slowest_s / 1000)} km into the lap, at #{one(slowest_v * 3.6)} km/h."
         ),
       source:
         "Reconstruction: a point-mass model along the OpenStreetMap centreline (© OpenStreetMap contributors), scaled to the 2019 pole time.",

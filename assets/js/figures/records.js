@@ -10,6 +10,7 @@
 // stands complete. Values and ticks read in the reader's units.
 
 import { display, figure } from "../units.js";
+import { lapAt, lapClock, parseLap } from "../chart/lap.js";
 import { pathOf, set, show, svg, text } from "../chart/svg.js";
 import { createPlot, linear } from "./plot.js";
 import { axisTicks, cumulative, extreme, parseSeries, reached, upTo } from "./series.js";
@@ -340,7 +341,81 @@ function tategahanaRecord(node, window, data) {
   };
 }
 
+// -- The reconstructed lap: speed along the lap, with the car's place --------
+//
+// Drawn as far as the car has gone (`state.lap`, a fraction of the lap's
+// time, from the scroll or the Play lap control), with a hairline at the
+// car and the lap's clock in the figure's controls. Speeds read in mph or
+// km/h, distances in miles or kilometres.
+
+const kmh = (v) => v * 3.6;
+const speed = (v, units) => display(figure(kmh(v).toFixed(0), "km/h"), units);
+
+function lapRecord(node, _window, data) {
+  const lap = parseLap(data.suzuka_lap_trace);
+  const lengthKm = lap.length / 1000;
+  const slowest = lap.samples.reduce((low, sample) => (sample.v < low.v ? sample : low));
+  const clockNode = node.closest("figure")?.querySelector("[data-lap-clock]");
+  const plot = createPlot(node, { margin: { left: 46 } });
+  const line = trace(plot, "rec-ink", "rec-label--ink");
+  const mark = svg("circle", { class: "rec-extreme", r: 3.5 }, plot.layer);
+  const markLabel = lettering(plot.layer, "rec-label--ink");
+  let x = null;
+  let y = null;
+  let rulesKey = "";
+
+  const layout = (units) => {
+    const resized = plot.measure();
+    const key = `${plot.width}x${plot.height}|${units}`;
+    if (!resized && key === rulesKey) return;
+    rulesKey = key;
+    const domain = [0, lap.top * 1.12];
+    x = linear([0, lengthKm], [plot.left(), plot.right()]);
+    y = linear(domain, [plot.bottom(), plot.top()]);
+    const yTicks = axisTicks(domain, "m/s", units, { count: 3, metric: "km/h" }).map(({ value, label }) => ({ at: y(value), label }));
+    const xTicks = axisTicks([0, lengthKm], "km", units, { count: 4 }).map(({ value, label }, i, all) => ({
+      at: x(value),
+      label: i === all.length - 1 ? `${label} ${units === "us" ? "mi" : "km"}` : label,
+    }));
+    plot.rule(yTicks, xTicks, { yUnit: units === "us" ? "mph" : "km/h" });
+  };
+
+  return {
+    draw(state, { units }) {
+      layout(units);
+      const now = lapAt(lap, (state.lap ?? 0) * lap.duration);
+      const points = lap.samples.slice(0, now.index + 1).map(({ s, v }) => [x(s / 1000), y(v)]);
+      points.push([x(now.s / 1000), y(now.v)]);
+      set(line.path, { d: pathOf(points) });
+
+      const [hx, hy] = points.at(-1);
+      show(line.head, true);
+      set(line.head, { cx: hx.toFixed(1), cy: hy.toFixed(1) });
+      // The speed now, beside the head: to its right while there is room.
+      const speedNow = speed(now.v, units);
+      const room = hx + 8 + speedNow.length * 5.8 < plot.right();
+      line.label.place(room ? hx + 8 : hx - 8, Math.max(plot.top() + 9, hy - 6), [speedNow], room ? "start" : "end");
+
+      const reachedSlowest = now.s >= slowest.s;
+      show(mark, reachedSlowest);
+      if (reachedSlowest) {
+        const [mx, my] = [x(slowest.s / 1000), y(slowest.v)];
+        set(mark, { cx: mx.toFixed(1), cy: my.toFixed(1) });
+        markLabel.place(mx + 7, my + 4, [`Slowest, ${speed(slowest.v, units)}`], "start");
+      } else {
+        markLabel.hide();
+      }
+      plot.cursor(now.s > 0 && now.s < lap.length ? hx : null);
+
+      // The page may render the clock afresh: compare with what it shows.
+      const clock = lapClock(now.t);
+      if (clockNode && clockNode.textContent !== clock) clockNode.textContent = clock;
+    },
+  };
+}
+
 const RECORDS = {
+  lap: { draw: lapRecord, datasets: ["suzuka_lap_trace"] },
   tategahana: { draw: tategahanaRecord, datasets: ["tategahana_water_level"] },
   rain: { draw: rainRecord, datasets: ["yokkaichi_rain_10min", "hakone_rain_10min"] },
   pressure: { draw: pressureRecord, datasets: ["yokkaichi_pressure_sea_level"] },

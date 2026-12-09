@@ -4,7 +4,7 @@
 // GeoJSON source of the map's style, given new data only when the step
 // changes or the view leaves the area they cover.
 
-import { edgeCrossings, formatDegree, graticule, stepFor } from "./graticule.js";
+import { edgeCrossings, formatDegree, graticule, spaced, stepFor } from "./graticule.js";
 
 const SOURCE = "graticule";
 // Labels closer together than this, in pixels, are thinned to the major lines.
@@ -84,6 +84,9 @@ export function createGraticule({ map, margin }) {
       const halfSpan = (view[1][1] - view[0][1]) / 4;
       const box = { left: 0, top: 0, right: frame.width, bottom: frame.height };
 
+      // A tilted or turned chart can crowd an edge's crossings: each label
+      // keeps its distance from those placed before it on the same edge.
+      const placed = { lng: [], lat: [] };
       let used = 0;
       for (const { axis, value } of lines) {
         if (!isMultiple(value, every)) continue;
@@ -99,6 +102,8 @@ export function createGraticule({ map, margin }) {
         const along = axis === "lng" ? hit.x : hit.y;
         const length = axis === "lng" ? frame.width : frame.height;
         if (along < CORNER || along > length - CORNER) continue;
+        if (spaced([...placed[axis], along], MIN_LABEL_SPACING).length <= placed[axis].length) continue;
+        placed[axis].push(along);
 
         const transform =
           axis === "lng"

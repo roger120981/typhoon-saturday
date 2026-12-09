@@ -413,12 +413,12 @@
           "accent": "#1c3554",
           "body": "Sunday came up bright and windy. The rain had washed the track clean. Qualifying began at 10:00, and Sebastian Vettel took pole position with a lap of 1:27.064, the fastest ever driven at Suzuka to that day.\n\nThe lap on the map is our reconstruction of that pole lap: 5.8 km along the circuit's centreline, modelled from the shape of the track and that single time. It is an illustrative reconstruction, not official telemetry. Its speeds, pedals and gears come from a simple model, not from any car.\n\nThe race started at 14:10. Valtteri Bottas won it, and his team secured the constructors' championship.",
           "camera": {
-            "bearing": -35,
+            "bearing": -22,
             "center": [136.5327, 34.8437],
             "duration_ms": 4000,
             "mode": "ease",
-            "pitch": 55,
-            "zoom": 14.2
+            "pitch": 25,
+            "zoom": 14.8
           },
           "key": "sunday-10-am",
           "narration": {
@@ -480,7 +480,7 @@
             ]
           },
           "position": 5,
-          "seed_hash": "bb9655abfc60cf614873fe4c7da3aebfc919bb59ce1cf18eab68f22ac9b5f36e",
+          "seed_hash": "deee33bb985abc7e271fc90cbcd8848a2a6ca788deca1cb4b9885eb2da6e4b95",
           "title": "Sunday, 10 a.m."
         },
         "id": "seed:chapter:sunday-10-am",

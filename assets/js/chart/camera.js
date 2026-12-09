@@ -47,3 +47,22 @@ export function fitFrame(camera, frame) {
     padding: frame.padding,
   };
 }
+
+// On a phone, the padding at the foot of the chart's frame that keeps the
+// drawing in the band the text leaves clear: the lower 45 % of the frame,
+// or, where a stage pins a note at the foot of the screen (`note`: its
+// height and its distance from the screen's foot), all the frame below the
+// note's top and a little more. At least 160 px are left to draw in.
+const TEXT_SHARE = 0.45;
+const NOTE_GAP = 12;
+const MIN_BAND = 160;
+
+export function drawingBand({ frameTop, frameBottom, viewport, note = null }) {
+  const height = frameBottom - frameTop;
+  let bottom = Math.round(height * TEXT_SHARE);
+  if (note) {
+    const noteTop = viewport - note.inset - note.height;
+    bottom = Math.max(bottom, Math.round(frameBottom - noteTop + NOTE_GAP));
+  }
+  return Math.min(bottom, height - MIN_BAND);
+}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { cutLine, destination, distanceKm, windRing } from "../chart/geometry.js";
+import { cutLine, destination, distanceKm, tickAcross, windRing } from "../chart/geometry.js";
 
 const NM = 1.852;
 const center = [138.2, 33.7];
@@ -71,4 +71,15 @@ test("cuts a line at a fraction of its length", () => {
     [0, 0],
     [1, 0],
   ]);
+});
+
+test("rules a tick across a line at a point, square to the line", () => {
+  const [[ax, ay], [bx, by]] = tickAcross([100, 100], [110, 100], 8);
+
+  assert.deepEqual([ax, ay, bx, by].map(Math.round), [100, 92, 100, 108]);
+
+  const slanted = tickAcross([0, 0], [3, 4], 5);
+  const [[cx, cy], [dx, dy]] = slanted;
+  assert.ok(Math.abs((dx - cx) * 3 + (dy - cy) * 4) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(dx - cx, dy - cy) - 10) < 1e-9);
 });

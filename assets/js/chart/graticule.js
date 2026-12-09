@@ -104,3 +104,13 @@ export function edgeCrossings([ax, ay], [bx, by], frame) {
 
   return found;
 }
+
+// The positions along an edge kept for labels, in order: each at least
+// `spacing` pixels from every one kept before it.
+export function spaced(positions, spacing) {
+  const kept = [];
+  for (const position of positions) {
+    if (kept.every((other) => Math.abs(other - position) >= spacing)) kept.push(position);
+  }
+  return kept;
+}

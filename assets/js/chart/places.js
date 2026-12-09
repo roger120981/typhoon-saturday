@@ -127,8 +127,15 @@ function createStruck(layer, features) {
 
   return {
     draw(state, { project, frame, units, drawn = { taken: [], paths: [] } }) {
-      show(group, Boolean(state.places));
-      if (!state.places) return;
+      // Each place is hidden by itself: a child shown as visible would
+      // show through its hidden group.
+      if (!state.places) {
+        for (const place of places) {
+          show(place.node, false);
+          show(place.label, false);
+        }
+        return;
+      }
 
       const taken = [...drawn.taken];
       for (const place of places) {

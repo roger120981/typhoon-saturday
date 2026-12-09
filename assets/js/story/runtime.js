@@ -21,8 +21,10 @@
 // which its stage's note (`data-stage`) stays pinned, as progress through
 // the chapter.
 
+import { drawingBand } from "../chart/camera.js";
 import { createDirector } from "../chart/director.js";
 import { createGraticule } from "../chart/graticule_layer.js";
+import { createLapControl, createLapLayer, parseLap } from "../chart/lap.js";
 import { createPlaces } from "../chart/places.js";
 import { createStorm } from "../chart/storm.js";
 import { createSuzuka } from "../chart/suzuka.js";
@@ -53,10 +55,20 @@ async function ready() {
   }
 }
 
-async function dataset(key) {
-  const response = await fetch(`/data/${key}.json`);
-  if (!response.ok) throw new Error(`/data/${key}.json: ${response.status}`);
-  return response.json();
+// Each dataset is fetched once, whichever layer asks for it first.
+const datasets = new Map();
+
+function dataset(key) {
+  if (!datasets.has(key)) {
+    datasets.set(
+      key,
+      fetch(`/data/${key}.json`).then((response) => {
+        if (!response.ok) throw new Error(`/data/${key}.json: ${response.status}`);
+        return response.json();
+      }),
+    );
+  }
+  return datasets.get(key);
 }
 
 function hatching(sheet) {
@@ -70,11 +82,12 @@ function hatching(sheet) {
 }
 
 async function layersFor(chart) {
-  const [track, circuit, places, approach] = await Promise.allSettled([
+  const [track, circuit, places, approach, lapData] = await Promise.allSettled([
     dataset("hagibis_track_jtwc"),
     dataset("suzuka_circuit"),
     dataset("places"),
     dataset("closest_approach"),
+    dataset("suzuka_lap_trace"),
   ]);
   const layers = [];
 
@@ -114,7 +127,44 @@ async function layersFor(chart) {
     );
   }
 
-  return layers;
+  const lap = lapData.status === "fulfilled" ? parseLap(lapData.value) : null;
+  if (lap) layers.push(createLapLayer({ sheet: chart.sheet, lap }));
+
+  return { layers, lap };
+}
+
+// The Play lap button: plays the reconstructed lap in real time, pauses
+// it, and says which it will do. `redraw` draws the chart again; while the
+// lap plays it is called on every frame.
+function lapButton(doc, control, redraw) {
+  const button = doc.querySelector("[data-lap-play]");
+  if (!button) return { sync() {} };
+  const label = button.querySelector("span:last-child");
+
+  const sync = () => {
+    const playing = control.playing;
+    if (button.getAttribute("aria-pressed") === String(playing)) return;
+    button.setAttribute("aria-pressed", String(playing));
+    if (label) label.textContent = playing ? "Pause lap" : "Play lap";
+  };
+
+  const frame = () => {
+    redraw();
+    sync();
+    if (control.playing) requestAnimationFrame(frame);
+  };
+
+  return {
+    sync,
+    bind(shown) {
+      button.addEventListener("click", () => {
+        control.press(performance.now(), shown());
+        sync();
+        if (control.playing) requestAnimationFrame(frame);
+        else redraw();
+      });
+    },
+  };
 }
 
 // Where the chapter's marks fall, as progress through it (`plan.js`): each
@@ -176,21 +226,46 @@ export async function start(doc = document) {
   let place = null;
   let chapterId = null;
   let scheduled = false;
+  let lapControl = null;
+  let lapPlay = null;
 
   function measure() {
     const scrollY = window.scrollY;
     const box = windowNode.getBoundingClientRect();
     const edge = (selector) => (doc.querySelector(selector)?.getBoundingClientRect().right ?? box.left) - box.left;
     const inset = wide.matches ? 24 : 12;
+    const viewport = window.innerHeight;
     const padding = (left) => ({ top: inset, right: inset, bottom: inset, left: wide.matches ? left + inset : inset });
 
+    // On a phone the text crosses the whole chart: the camera fits the
+    // band above it, or above a stage's pinned note.
+    const band = (node) => {
+      const note = node?.querySelector("[data-stage-note]");
+      const pinned = note && {
+        height: note.getBoundingClientRect().height,
+        inset: parseFloat(getComputedStyle(note).bottom) || 0,
+      };
+      return { ...padding(0), bottom: drawingBand({ frameTop: box.top, frameBottom: box.bottom, viewport, note: pinned }) };
+    };
+
+    // The cover's title stands at the head of the chart: the camera fits
+    // below it.
+    const coverBand = () => {
+      const title = doc.querySelector(".cover__title")?.getBoundingClientRect();
+      const below = title ? title.bottom + scrollY - box.top + inset : inset;
+      return { ...padding(0), top: Math.min(Math.max(inset, Math.round(below)), box.height - 160) };
+    };
+
     layout = {
-      viewport: window.innerHeight,
+      viewport,
       frame: { width: box.width, height: box.height },
       offset: { left: box.left, top: box.top },
       padding: {
         cover: padding(edge(".cover__title")),
         chapter: padding(edge(".chapter .note")),
+        narrow: wide.matches
+          ? null
+          : Object.fromEntries(sections.map(({ id, node }) => [id, id === "cover" ? coverBand() : band(node)])),
       },
       sections: sections.map(({ id, node }) => {
         const rect = node.getBoundingClientRect();
@@ -202,7 +277,7 @@ export async function start(doc = document) {
 
   const frameFor = (id) => ({
     ...layout.frame,
-    padding: id === "cover" ? layout.padding.cover : layout.padding.chapter,
+    padding: layout.padding.narrow?.[id] ?? (id === "cover" ? layout.padding.cover : layout.padding.chapter),
   });
 
   // Whether a point of the sheet lies over water, for a label's knockout.
@@ -217,6 +292,8 @@ export async function start(doc = document) {
   // and after each change of scroll position.
   function draw() {
     if (!state) return;
+    const played = lapControl?.at(performance.now());
+    const shown = played === null || played === undefined || state.lap === null ? state : { ...state, lap: played };
     const env = {
       project,
       isWater,
@@ -226,7 +303,7 @@ export async function start(doc = document) {
       reducedMotion: reduced.matches,
       drawn: { taken: [], paths: [] },
     };
-    for (const layer of layers) layer.draw(state, env);
+    for (const layer of layers) layer.draw(shown, env);
     graticule.update(layout);
   }
 
@@ -237,6 +314,12 @@ export async function start(doc = document) {
 
     const marks = layout.sections[place.index].marks;
     state = chartState(place.id, place.progress, { finished: reduced.matches, marks });
+
+    // Scrolling takes the lap back from a paused or finished play;
+    // leaving its chapter stops it.
+    if (place.id !== chapterId) lapControl?.stop();
+    else lapControl?.scrolled();
+    lapPlay?.sync();
 
     if (place.id !== chapterId) {
       chapterId = place.id;
@@ -270,7 +353,13 @@ export async function start(doc = document) {
   measure();
   update();
 
-  layers = await layersFor(chart);
+  const prepared = await layersFor(chart);
+  layers = prepared.layers;
+  if (prepared.lap) {
+    lapControl = createLapControl(prepared.lap.duration);
+    lapPlay = lapButton(doc, lapControl, draw);
+    lapPlay.bind(() => state?.lap ?? 0);
+  }
   draw();
 
   // The records come after the chart, and draw on with it.

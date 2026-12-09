@@ -101,3 +101,14 @@ export function cutLine(coordinates, fraction) {
 
   return cut;
 }
+
+// A tick of `half` pixels either side of `at`, square to the line from `at`
+// towards `toward` (screen points).
+export function tickAcross([x, y], [tx, ty], half) {
+  const length = Math.hypot(tx - x, ty - y) || 1;
+  const [nx, ny] = [-(ty - y) / length, (tx - x) / length];
+  return [
+    [x - nx * half, y - ny * half],
+    [x + nx * half, y + ny * half],
+  ];
+}

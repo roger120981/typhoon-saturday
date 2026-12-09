@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { edgeCrossings, formatDegree, graticule, stepFor } from "../chart/graticule.js";
+import { edgeCrossings, formatDegree, graticule, spaced, stepFor } from "../chart/graticule.js";
 
 test("draws 5-degree lines at the scale of the ocean and finer ones closer in", () => {
   assert.deepEqual(stepFor(3.3), { step: 5, major: 10 });
@@ -57,4 +57,11 @@ test("finds where a line crosses the frame", () => {
 
   // A line outside the frame does not cross it.
   assert.deepEqual(edgeCrossings([200, 0], [200, 10], frame), []);
+});
+
+test("keeps an edge's labels apart where a tilted chart crowds its lines", () => {
+  const along = [10, 40, 90, 120, 200, 205];
+
+  assert.deepEqual(spaced(along, 72), [10, 90, 200]);
+  assert.deepEqual(spaced([300, 100, 120], 72), [300, 100]);
 });
