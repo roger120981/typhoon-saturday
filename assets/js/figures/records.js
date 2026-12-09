@@ -11,6 +11,7 @@
 
 import { display, figure } from "../units.js";
 import { lapAt, lapClock, parseLap } from "../chart/lap.js";
+import { crosses } from "../chart/labels.js";
 import { pathOf, set, show, svg, text } from "../chart/svg.js";
 import { createPlot, linear } from "./plot.js";
 import { axisTicks, cumulative, extreme, parseSeries, reached, upTo } from "./series.js";
@@ -41,11 +42,40 @@ function timeTicks([from, to], step, x) {
   return ticks;
 }
 
+// Where to letter a plot's rule (a planned level, say) `width` px long: above
+// it at the left, below it there, or below or above it at the right end;
+// the first place clear of the readings' line (`points`) and the `taken`
+// boxes (the record's mark and label), or null where none is. `plot` is
+// its left and right edges and the rule's `level`; a label of two `lines`
+// stands on the rule from above, or hangs from it below. `y` is the first
+// line's baseline. Pure.
+const LINE = 12;
+
+export function ruleLabelPlace({ left, right, level }, width, points, taken, lines = 1) {
+  const above = level - 4 - LINE * (lines - 1);
+  const below = level + 12;
+  const places = [
+    { x: left + 4, y: above, anchor: "start" },
+    { x: left + 4, y: below, anchor: "start" },
+    { x: right - 4, y: below, anchor: "end" },
+    { x: right - 4, y: above, anchor: "end" },
+  ];
+  const boxOf = ({ x, y, anchor }) => {
+    const start = anchor === "end" ? x - width : x;
+    return { left: start, right: start + width, top: y - 9, bottom: y + 3 + LINE * (lines - 1) };
+  };
+  const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const clear = (box) => !crosses(box, points) && !taken.some((other) => overlaps(other, box));
+  return places.find((place) => clear(boxOf(place))) ?? null;
+}
+
 // A label on the sheet: one or two lines of lettering on a paper knockout.
 function lettering(parent, className) {
   const group = svg("g", { class: `rec-label ${className}` }, parent);
   const first = svg("text", {}, group);
   const second = svg("text", { dy: "1.2em" }, group);
+  // The first line's length, measured once for each text it is given.
+  const lengths = new Map();
   return {
     group,
     place(x, y, lines, anchor = "end") {
@@ -54,6 +84,14 @@ function lettering(parent, className) {
       for (const node of [first, second]) set(node, { "text-anchor": anchor, x: 0 });
       text(first, lines[0] ?? "");
       text(second, lines[1] ?? "");
+    },
+    anchor(anchor) {
+      for (const node of [first, second]) set(node, { "text-anchor": anchor });
+    },
+    width() {
+      const line = first.textContent;
+      if (!lengths.has(line)) lengths.set(line, first.getComputedTextLength());
+      return lengths.get(line);
     },
     hide() {
       show(group, false);
@@ -303,14 +341,9 @@ function tategahanaRecord(node, window, data) {
       const plot = frame.plot;
       const shownPoints = reached(points, state.time).map(({ t, v }) => [x(t), y(v)]);
 
-      show(rule, Number.isFinite(planned));
-      if (Number.isFinite(planned)) {
-        const level = y(planned);
-        set(rule, { d: `M${plot.left()} ${level.toFixed(1)}H${plot.right()}` });
-        ruleLabel.place(plot.left() + 4, level - 4, [`Planned high-water level, ${shown(planned, "m", units)}`], "start");
-      } else {
-        ruleLabel.hide();
-      }
+      // What the planned level's label keeps clear of, besides the line.
+      const taken = [];
+      const box = (x0, baseline, width) => ({ left: x0, right: x0 + width, top: baseline - 9, bottom: baseline + 3 });
 
       set(joins, { d: pathOf(shownPoints) });
       dots.forEach((dot, index) => {
@@ -322,7 +355,9 @@ function tategahanaRecord(node, window, data) {
       // Under the first join, which rises to the right: clear of the dots.
       if (shownPoints.length >= 2) {
         const [[ax, ay], [bx, by]] = shownPoints;
-        joinLabel.place((ax + bx) / 2 + 6, (ay + by) / 2 + 12, ["Stated readings only"], "start");
+        const [jx, jy] = [(ax + bx) / 2 + 6, (ay + by) / 2 + 12];
+        joinLabel.place(jx, jy, ["Stated readings only"], "start");
+        taken.push(box(jx, jy, joinLabel.width()));
       } else {
         joinLabel.hide();
       }
@@ -333,8 +368,32 @@ function tategahanaRecord(node, window, data) {
         const [mx, my] = [x(record.t), y(record.v)];
         set(mark, { cx: mx.toFixed(1), cy: my.toFixed(1) });
         markLabel.place(mx + 4, my - 9, [`Record ${shown(record.v, "m", units)}, ${clock(record.t)}`]);
+        const width = markLabel.width();
+        taken.push(box(mx + 4 - width, my - 9, width), { left: mx - 9, right: mx + 9, top: my - 9, bottom: my + 9 });
       } else {
         markLabel.hide();
+      }
+
+      show(rule, Number.isFinite(planned));
+      if (Number.isFinite(planned)) {
+        const level = y(planned);
+        set(rule, { d: `M${plot.left()} ${level.toFixed(1)}H${plot.right()}` });
+        // The full name where it fits; on a narrow plot a shorter one, on
+        // one line or two.
+        const value = shown(planned, "m", units);
+        const edges = { left: plot.left(), right: plot.right(), level };
+        const names = [[`Planned high-water level, ${value}`], [`Planned high water, ${value}`], ["Planned high water,", value]];
+        let at = null;
+        for (const lines of names) {
+          ruleLabel.place(plot.left() + 4, level - 4, lines, "start");
+          at = ruleLabelPlace(edges, ruleLabel.width() + 4, shownPoints, taken, lines.length);
+          if (at) break;
+        }
+        at ??= { x: plot.left() + 4, y: level - 4, anchor: "start" };
+        set(ruleLabel.group, { transform: `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})` });
+        ruleLabel.anchor(at.anchor);
+      } else {
+        ruleLabel.hide();
       }
       frame.cursor(state.time);
     },

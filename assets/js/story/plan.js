@@ -127,8 +127,11 @@ function timeAt(keyframes, progress, marks) {
 // The chart at `progress` (0 to 1) through a section, given the `marks` the
 // runtime measured in it. With `finished`, for readers who prefer reduced
 // motion, nothing is drawn by scrolling: each stage shows its drawing
-// complete and the chapter's records stand at their end.
-export function chartState(sectionId, progress, { finished = false, marks = {} } = {}) {
+// complete and the chapter's records stand at their end. On a phone
+// (`narrow`) a chapter whose records pin at the foot of the screen leaves
+// the chart too little room for the readout too: the records, and the
+// weekend's scale, keep the time.
+export function chartState(sectionId, progress, { finished = false, marks = {}, narrow = false } = {}) {
   const plan = PLANS[sectionId] ?? HELD;
   const p = clamp01(progress);
   const time = finished ? plan.time.at(-1)[1] : timeAt(plan.time, p, marks);
@@ -149,13 +152,21 @@ export function chartState(sectionId, progress, { finished = false, marks = {} }
     camera: stage.camera ?? plan.camera ?? "content",
     circuit,
     lap,
-    readout: stage.readout ?? plan.readout ?? true,
+    readout: !(narrow && "stage:start" in marks) && (stage.readout ?? plan.readout ?? true),
     rings: stage.rings ?? plan.rings ?? true,
     approach: plan.approach ?? false,
     places: plan.places ?? false,
     milestones: !plan.places,
     called: time >= CALL_TIME,
   };
+}
+
+// Whether the storm's readout shows at some point of a section, so that
+// on a phone the camera keeps clear of it there.
+export function showsReadout(sectionId) {
+  const plan = PLANS[sectionId] ?? HELD;
+  const shown = (stage) => stage.readout ?? plan.readout ?? true;
+  return plan.stages ? plan.stages.some(shown) : shown({});
 }
 
 // Where `time` falls on the race weekend's scale, 0 at the start of

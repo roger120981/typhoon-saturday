@@ -21,7 +21,7 @@
 // which its stage's note (`data-stage`) stays pinned, as progress through
 // the chapter.
 
-import { drawingBand } from "../chart/camera.js";
+import { bandTop, drawingBand } from "../chart/camera.js";
 import { createDirector } from "../chart/director.js";
 import { createGraticule } from "../chart/graticule_layer.js";
 import { createLapControl, createLapLayer, parseLap } from "../chart/lap.js";
@@ -35,7 +35,7 @@ import { createTimeline } from "../figures/timeline.js";
 import { createNarration } from "../narration/player.js";
 import { createUnitsSwitch } from "../units_switch.js";
 import { createDayscale } from "./dayscale.js";
-import { CAMERAS, chartState } from "./plan.js";
+import { CAMERAS, chartState, showsReadout } from "./plan.js";
 import { locate } from "./scroll.js";
 
 const MAP_CID = "story-map";
@@ -239,14 +239,27 @@ export async function start(doc = document) {
     const padding = (left) => ({ top: inset, right: inset, bottom: inset, left: wide.matches ? left + inset : inset });
 
     // On a phone the text crosses the whole chart: the camera fits the
-    // band above it, or above a stage's pinned note.
-    const band = (node) => {
+    // band above it, or above a stage's pinned note, and below the storm's
+    // readout where the section shows it (a pinned note takes its place:
+    // see `chartState`). The readout is measured shown, and hidden again
+    // before anything paints.
+    const readoutNode = doc.querySelector(".readout");
+    let readoutFoot = 0;
+    if (readoutNode && !wide.matches) {
+      const hidden = readoutNode.hidden;
+      readoutNode.hidden = false;
+      readoutFoot = readoutNode.getBoundingClientRect().bottom - box.top;
+      readoutNode.hidden = hidden;
+    }
+    const band = (id, node) => {
       const note = node?.querySelector("[data-stage-note]");
       const pinned = note && {
         height: note.getBoundingClientRect().height,
         inset: parseFloat(getComputedStyle(note).bottom) || 0,
       };
-      return { ...padding(0), bottom: drawingBand({ frameTop: box.top, frameBottom: box.bottom, viewport, note: pinned }) };
+      const bottom = drawingBand({ frameTop: box.top, frameBottom: box.bottom, viewport, note: pinned });
+      const readout = showsReadout(id) && !pinned ? readoutFoot : 0;
+      return { ...padding(0), top: bandTop({ inset, readout, height: box.height, bottom }), bottom };
     };
 
     // The cover's title stands at the head of the chart: the camera fits
@@ -266,7 +279,7 @@ export async function start(doc = document) {
         chapter: padding(edge(".chapter .note")),
         narrow: wide.matches
           ? null
-          : Object.fromEntries(sections.map(({ id, node }) => [id, id === "cover" ? coverBand() : band(node)])),
+          : Object.fromEntries(sections.map(({ id, node }) => [id, id === "cover" ? coverBand() : band(id, node)])),
       },
       sections: sections.map(({ id, node }) => {
         const rect = node.getBoundingClientRect();
@@ -314,7 +327,7 @@ export async function start(doc = document) {
     if (!place) return;
 
     const marks = layout.sections[place.index].marks;
-    state = chartState(place.id, place.progress, { finished: reduced.matches, marks });
+    state = chartState(place.id, place.progress, { finished: reduced.matches, marks, narrow: !wide.matches });
 
     // Scrolling takes the lap back from a paused or finished play;
     // leaving its chapter stops it.

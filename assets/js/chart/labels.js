@@ -56,6 +56,12 @@ export function isClear(box, frame, taken = [], paths = []) {
   return inside(box, frame) && !taken.some((other) => overlaps(other, box)) && !paths.some((path) => crosses(box, path));
 }
 
+// Whether a point lies on the sheet, inside the frame. A label whose point
+// is off it is not drawn rather than slid in from beyond the edge.
+export function onSheet([x, y], frame) {
+  return x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
+}
+
 function slid(place, box, frame) {
   let shift = 0;
   if (box.left < MARGIN) shift = MARGIN - box.left;

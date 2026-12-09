@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { cameraCall, drawingBand, fitFrame } from "../chart/camera.js";
+import { bandTop, cameraCall, drawingBand, fitFrame } from "../chart/camera.js";
 
 // A chapter camera as the CMS stores it and the page renders it.
 const suzuka = {
@@ -62,4 +62,15 @@ test("on a phone the chart draws in the band above the text: its lower part stay
   // Never more than the frame less a sliver to draw in.
   const tall = { frameTop: 60, frameBottom: 760, viewport: 844, note: { height: 760, inset: 88 } };
   assert.equal(drawingBand(tall), 700 - 160);
+});
+
+test("on a phone the band starts below the storm's readout where the chapter shows it", () => {
+  // No readout: the band starts at the inset.
+  assert.equal(bandTop({ inset: 12, readout: 0, height: 700, bottom: 315 }), 12);
+
+  // A readout 58 px down the frame: the band starts a gap below it.
+  assert.equal(bandTop({ inset: 12, readout: 58, height: 700, bottom: 315 }), 70);
+
+  // Never so low that less than a sliver is left to draw in.
+  assert.equal(bandTop({ inset: 12, readout: 300, height: 700, bottom: 315 }), 700 - 315 - 160);
 });

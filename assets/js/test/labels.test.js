@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { crosses, leaderTo, placeLabel, ringLabelSpot } from "../chart/labels.js";
+import { crosses, leaderTo, onSheet, placeLabel, ringLabelSpot } from "../chart/labels.js";
 
 const frame = { width: 400, height: 300 };
 const left = { dx: -10, dy: 20, anchor: "end" };
@@ -107,4 +107,11 @@ test("keeps a ring's label off the other rings' lines and the labels placed", ()
 
 test("has no spot for a ring wholly outside the frame", () => {
   assert.equal(ringLabelSpot(ring([-900, 150], 100), 40, frame), null);
+});
+
+test("a point is on the sheet only inside the frame, so a label off it is not slid in", () => {
+  assert.equal(onSheet([200, 100], frame), true);
+  assert.equal(onSheet([-30, 100], frame), false);
+  assert.equal(onSheet([200, 320], frame), false);
+  assert.equal(onSheet([410, 10], frame), false);
 });

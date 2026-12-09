@@ -1746,9 +1746,13 @@ html:not(.js) .timeline__axis {
   }
 
   .record--rain .record__plot,
-  .record--tategahana .record__plot,
   .record--lap .record__plot {
     height: 5.75rem;
+  }
+
+  /* The river's record stands alone in its stage: room for its labels. */
+  .record--tategahana .record__plot {
+    height: 10rem;
   }
 
   .record__source {

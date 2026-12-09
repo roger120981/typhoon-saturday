@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { chartState, weekendPosition } from "../story/plan.js";
+import { chartState, showsReadout, weekendPosition } from "../story/plan.js";
 
 const at = (iso) => Date.parse(iso);
 
@@ -144,4 +144,24 @@ test("close in on the Chikuma, the storm's rings stand aside", () => {
   const marks = { p2: 0.3, "stage:start": 0.4, "stage:end": 0.7 };
   assert.equal(chartState("where-the-storm-landed", 0.1, { marks }).rings, true);
   assert.equal(chartState("where-the-storm-landed", 0.5, { marks }).rings, false);
+});
+
+test("knows which sections show the storm's readout at some point", () => {
+  assert.equal(showsReadout("cover"), false);
+  assert.equal(showsReadout("a-storm-the-size-of-a-country"), true);
+  assert.equal(showsReadout("friday-the-call"), true);
+  assert.equal(showsReadout("saturday-the-empty-circuit"), true);
+  assert.equal(showsReadout("sunday-10-am"), false);
+  assert.equal(showsReadout("it-had-happened-before"), false);
+});
+
+test("on a phone a chapter's pinned records take the readout's place", () => {
+  const marks = { "stage:start": 0.4, "stage:end": 0.8 };
+
+  assert.equal(chartState("saturday-the-empty-circuit", 0.5, { marks }).readout, true);
+  assert.equal(chartState("saturday-the-empty-circuit", 0.5, { marks, narrow: true }).readout, false);
+  assert.equal(chartState("saturday-the-empty-circuit", 0.1, { marks, narrow: true }).readout, false);
+
+  // A chapter without records pinned keeps it.
+  assert.equal(chartState("a-storm-the-size-of-a-country", 0.5, { narrow: true }).readout, true);
 });

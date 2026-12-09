@@ -3,7 +3,7 @@
 // reader scrolls, then the pit lane, then a tick at the start/finish line.
 
 import { cutLine, tickAcross } from "./geometry.js";
-import { placeLabel } from "./labels.js";
+import { onSheet, placeLabel } from "./labels.js";
 import { pathOf, set, show, svg, text } from "./svg.js";
 
 // Below this zoom the circuit is too small to draw: the cross stands for it.
@@ -65,15 +65,20 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
       const close = state.circuit > 0 && zoom >= CLOSE_ZOOM;
       show(marker, !close);
       show(circuit, close);
+      // (Children shown on their own would show through a hidden group.)
+      if (!close) [lineName, pitName].forEach((node) => show(node, false));
 
       if (!close) {
         const [x, y] = project(point);
         set(cross, { d: `M${x - CROSS} ${y}H${x + CROSS}M${x} ${y - CROSS}V${y + CROSS}` });
-        // The name up and to the left, or to the right where the frame's
-        // edge would cut it.
+        // The name up and to the left, or, where the frame's edge would cut
+        // it, to the right: down, over the sea south of the circuit (up is
+        // Honshu, where the country is lettered), unless the closest
+        // approach runs down from the circuit there.
         const side = x - 40 - "Suzuka Circuit".length * LETTER < 4 ? 1 : -1;
-        set(leader, { d: pathOf([[x + side * 3, y - 3], [x + side * 30, y - 30], [x + side * 36, y - 30]]) });
-        set(name, { x: (x + side * 40).toFixed(1), y: (y - 26).toFixed(1), "text-anchor": side > 0 ? "start" : "end" });
+        const rise = side < 0 || state.approach ? 1 : -1;
+        set(leader, { d: pathOf([[x + side * 3, y - rise * 3], [x + side * 30, y - rise * 30], [x + side * 36, y - rise * 30]]) });
+        set(name, { x: (x + side * 40).toFixed(1), y: (y - rise * 30 + 4).toFixed(1), "text-anchor": side > 0 ? "start" : "end" });
         return;
       }
 
@@ -95,7 +100,7 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
       const ends = tickAcross(project(startFinish), project(centreline[1]), 9);
       const [inner, outer] = away(ends[0]) > away(ends[1]) ? [ends[1], ends[0]] : ends;
       set(tick, { d: lap >= 1 ? pathOf([inner, outer]) : "" });
-      show(lineName, lap >= 1);
+      show(lineName, lap >= 1 && onSheet(outer, frame));
       const lineBox = letterBeside(lineName, "Start/finish".length, outer, middle, frame, [], [line, pitLine]);
 
       const [nx, ny] = project([west, north]);
@@ -103,8 +108,9 @@ export function createSuzuka({ sheet, point, centreline, pitLane, startFinish })
 
       // The pit lane's name beside it, past the line towards the pit exit,
       // clear of the start/finish line's.
-      letterBeside(pitName, "Pit lane".length, project(pitLane[Math.floor(pitLane.length * 0.8)]), middle, frame, [lineBox], [line, pitLine]);
-      show(pitName, lane >= 1);
+      const pitAt = project(pitLane[Math.floor(pitLane.length * 0.8)]);
+      letterBeside(pitName, "Pit lane".length, pitAt, middle, frame, [lineBox], [line, pitLine]);
+      show(pitName, lane >= 1 && onSheet(pitAt, frame));
     },
   };
 }

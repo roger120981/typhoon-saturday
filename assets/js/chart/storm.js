@@ -83,10 +83,12 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
   const readout = document.createElement("div");
   readout.className = "readout";
   readout.hidden = true;
+  // (Each line holds a space until it is filled, so the readout measures
+  // its full height before the storm is drawn.)
   readout.innerHTML =
-    '<span class="readout__time"></span><span class="readout__utc"></span>' +
-    '<span class="readout__row" data-row="wind"></span><span class="readout__row" data-row="pressure"></span>' +
-    '<span class="readout__agency">JTWC best track</span><span class="readout__fix"></span>';
+    '<span class="readout__time">&nbsp;</span><span class="readout__utc">&nbsp;</span>' +
+    '<span class="readout__row" data-row="wind">&nbsp;</span><span class="readout__row" data-row="pressure">&nbsp;</span>' +
+    '<span class="readout__agency">JTWC best track</span><span class="readout__fix">&nbsp;</span>';
   notes.appendChild(readout);
   const readoutParts = {
     time: readout.querySelector(".readout__time"),
@@ -237,7 +239,6 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
 
       const paths = [plottedPoints, inkedPoints];
       const taken = drawStamps(project, plotted.index, inkIndex, zoom);
-      taken.push(...drawRings(project, current.index, frame, reducedMotion, state.rings, taken, paths, isWater));
 
       show(symbol, Boolean(current.head));
       if (current.head) {
@@ -260,6 +261,10 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
         set(leader, { d: pathOf([from, to]) });
         set(label, { x: place.dx.toFixed(1), y: place.dy, "text-anchor": place.anchor });
       });
+
+      // The wind rings are lettered last: a milestone's label always finds
+      // a place, and a ring's goes unlettered where none is clear.
+      taken.push(...drawRings(project, current.index, frame, reducedMotion, state.rings, taken, paths, isWater));
 
       drawReadout(current.fix, state.inked ?? state.plotted, state.readout, units);
 

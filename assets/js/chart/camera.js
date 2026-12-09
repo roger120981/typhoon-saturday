@@ -66,3 +66,12 @@ export function drawingBand({ frameTop, frameBottom, viewport, note = null }) {
   }
   return Math.min(bottom, height - MIN_BAND);
 }
+
+// Where that band starts: below the storm's readout, which stands at the
+// head of the frame, where the chapter shows it (`readout` is its foot, in
+// pixels down the frame, or 0), but never so low that less than a sliver
+// is left above the band's `bottom` padding.
+export function bandTop({ inset, readout, height, bottom }) {
+  const top = readout > 0 ? Math.max(inset, Math.round(readout + NOTE_GAP)) : inset;
+  return Math.min(top, height - bottom - MIN_BAND);
+}
