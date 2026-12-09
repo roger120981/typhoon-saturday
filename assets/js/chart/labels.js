@@ -80,27 +80,6 @@ export function placeLabel(point, width, places, frame, taken = [], paths = []) 
   );
 }
 
-// A column of labels (a list of widths), stacked a step apart and centred
-// on `y`, starting at `x` or further left so that the widest fits inside the
-// frame. Moved up or down a step at a time until every label is clear; null
-// where none of those places is. Each box's `y` is its label's middle.
-const SHIFTS = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6];
-
-export function placeColumn([x, y], widths, step, frame, taken = [], paths = []) {
-  const left = Math.min(x, frame.width - MARGIN - Math.max(...widths));
-  const middle = (widths.length - 1) / 2;
-
-  for (const shift of SHIFTS) {
-    const boxes = widths.map((width, i) => {
-      const cy = y + (i - middle + shift) * step;
-      return { left, right: left + width, top: cy - 7, bottom: cy + 7, y: cy };
-    });
-    if (boxes.every((box) => isClear(box, frame, taken, paths))) return { x: left, boxes };
-  }
-
-  return null;
-}
-
 // The leader from a labelled point to its placed label, relative to the
 // point: to the label's near end beside it, or straight down when the label
 // lies under the point.
@@ -111,4 +90,33 @@ export function leaderTo([x, y], { box }) {
   if (left > 0) return { from: [3, 4], to: [left - 3, box.bottom - y - 7] };
   if (right < 0) return { from: [-3, 4], to: [right + 3, box.bottom - y - 7] };
   return { from: [0, 5], to: [0, box.top - y - 2] };
+}
+
+// Where to letter a closed ring on its own line, as an isobar is lettered:
+// a point of the ring whose label box, centred on it, is inside the frame,
+// apart from the `taken` boxes and off the other `paths`. The preferred
+// `rays` (indices into the ring's points) come first, then every other
+// point from the frame's middle outwards, so a ring that runs out of the
+// frame is lettered on the arc that stays in it. Null where none is clear.
+const RING_LABEL_HEIGHT = 14;
+
+export function ringLabelSpot(points, width, frame, { rays = [], taken = [], paths = [] } = {}) {
+  const count = points.length > 1 && points.at(-1) === points[0] ? points.length - 1 : points.length;
+  const middle = [frame.width / 2, frame.height / 2];
+  const rest = [...Array(count).keys()]
+    .filter((index) => !rays.includes(index))
+    .sort((a, b) => Math.hypot(points[a][0] - middle[0], points[a][1] - middle[1]) - Math.hypot(points[b][0] - middle[0], points[b][1] - middle[1]));
+
+  for (const index of [...rays.filter((ray) => ray < count), ...rest]) {
+    const [x, y] = points[index];
+    const box = {
+      left: x - width / 2 - 3,
+      right: x + width / 2 + 3,
+      top: y - RING_LABEL_HEIGHT / 2,
+      bottom: y + RING_LABEL_HEIGHT / 2,
+    };
+    if (isClear(box, frame, taken, paths)) return { index, x, y, box };
+  }
+
+  return null;
 }

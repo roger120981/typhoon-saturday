@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { crosses, leaderTo, placeColumn, placeLabel } from "../chart/labels.js";
+import { crosses, leaderTo, placeLabel, ringLabelSpot } from "../chart/labels.js";
 
 const frame = { width: 400, height: 300 };
 const left = { dx: -10, dy: 20, anchor: "end" };
@@ -70,17 +70,41 @@ test("passes over a place at the frame's foot, where the attribution sits", () =
   assert.equal(placeLabel([200, 280], 80, [left, above], frame).dy, -20);
 });
 
-test("stacks a column of labels clear of a line, moving it up or down a step at a time", () => {
-  const track = [[0, 150], [400, 150]];
-  const column = placeColumn([100, 150], [40, 40, 120], 15, frame, [], [track]);
+// A ring of 96 points round [cx, cy], as the storm's wind rings are.
+const ring = ([cx, cy], r) =>
+  Array.from({ length: 97 }, (_, i) => {
+    const a = ((i % 96) / 96) * 2 * Math.PI;
+    return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+  });
 
-  assert.equal(column.x, 100);
-  assert.deepEqual(column.boxes.map((box) => box.y), [105, 120, 135]);
+test("letters a ring on its own line, at the first preferred ray that is clear", () => {
+  const spot = ringLabelSpot(ring([200, 150], 100), 40, frame, { rays: [24] });
+
+  assert.equal(spot.index, 24); // due east
+  assert.equal(Math.round(spot.x), 300);
+  assert.equal(Math.round(spot.y), 150);
+  assert.ok(spot.box.left < 300 && spot.box.right > 300);
 });
 
-test("keeps a column inside the frame, or gives up where it can find no clear place", () => {
-  assert.equal(placeColumn([350, 150], [40, 120], 15, frame).x, 276);
+test("letters a ring that runs out of the frame on the arc that stays in it", () => {
+  // Centred off the frame's left edge: only its eastern arc is in view.
+  const spot = ringLabelSpot(ring([-150, 150], 300), 40, frame, { rays: [72] });
 
-  const ruled = Array.from({ length: 31 }, (_, i) => [[0, i * 10], [400, i * 10]]);
-  assert.equal(placeColumn([100, 150], [40], 15, frame, [], ruled), null);
+  assert.ok(spot.x > 4 && spot.x < 396);
+  assert.ok(spot.box.left >= 4 && spot.box.right <= 396);
+  assert.ok(spot.box.top >= 4 && spot.box.bottom <= 300 - 24);
+});
+
+test("keeps a ring's label off the other rings' lines and the labels placed", () => {
+  const inner = ring([200, 150], 60);
+  const spot = ringLabelSpot(ring([200, 150], 70), 40, frame, { rays: [24, 0], paths: [inner] });
+
+  assert.ok(!crosses(spot.box, inner));
+
+  const taken = [{ left: 250, right: 320, top: 130, bottom: 170 }];
+  assert.notEqual(ringLabelSpot(ring([200, 150], 100), 40, frame, { rays: [24], taken }).index, 24);
+});
+
+test("has no spot for a ring wholly outside the frame", () => {
+  assert.equal(ringLabelSpot(ring([-900, 150], 100), 40, frame), null);
 });

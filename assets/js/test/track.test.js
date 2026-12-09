@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 
 import {
   dateStamps,
+  fixStamps,
   formatJst,
   formatUtc,
   parseTrack,
+  readout,
   stateAt,
   timeAt,
 } from "../chart/track.js";
@@ -93,4 +95,25 @@ test("writes times in JST with UTC beside them", () => {
   assert.equal(formatJst(time), "Mon 7 Oct, 21:00 JST");
   assert.equal(formatUtc(time), "12:00 UTC");
   assert.equal(formatJst(at("2019-10-11T18:30:00Z")), "Sat 12 Oct, 03:30 JST");
+});
+
+test("the readout gives the chart's time, to ten minutes, and the fix its values are from", () => {
+  const lines = readout(at("2019-10-07T08:47:00Z"), fixes[2]);
+
+  assert.equal(lines.time, "Mon 7 Oct, 17:40 JST");
+  assert.equal(lines.utc, "08:40 UTC");
+  assert.equal(lines.fix, "Values at the 15:00 JST fix");
+
+  const onFix = readout(at("2019-10-07T06:00:00Z"), fixes[2]);
+  assert.equal(onFix.time, "Mon 7 Oct, 15:00 JST");
+  assert.equal(onFix.fix, "Values at the 15:00 JST fix");
+});
+
+test("close in, stamps every fix with its day and time in JST", () => {
+  assert.deepEqual(fixStamps(fixes), [
+    { index: 0, label: "Mon 03:00" },
+    { index: 1, label: "Mon 09:00" },
+    { index: 2, label: "Mon 15:00" },
+    { index: 3, label: "Mon 19:00" },
+  ]);
 });

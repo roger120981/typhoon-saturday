@@ -5,32 +5,32 @@
 // of the current fix.
 
 import { windRing } from "./geometry.js";
-import { dateStamps, formatJst, formatUtc, stateAt } from "./track.js";
-import { isClear, leaderTo, placeColumn, placeLabel } from "./labels.js";
+import { dateStamps, fixStamps, readout as readoutAt, stateAt } from "./track.js";
+import { leaderTo, placeLabel, ringLabelSpot } from "./labels.js";
 import { drawOn, pathOf, pool, set, show, svg, text } from "./svg.js";
 import { display, figure } from "../units.js";
 
-// Each wind's ring and its label. The labels sit as a contour's do, each
-// where its ring crosses one ray from the centre (an index into the ring's
-// 96 steps, clockwise from north), on a paper halo: to the south-east, or
-// failing that to the south-west, north-west or north-east, wherever they
-// keep off the track, its stamps and the frame's edge. Where no ray will
-// do, they stand in a column east of the rings, as near level with the
-// centre as keeps them clear, each with a leader from its own point of the
-// ring (north-east, east, south-east).
-const RAYS = [37, 60, 84, 12];
-const MIN_GAP = 13;
+// Each wind's ring and its label. The labels are lettered on the rings'
+// own lines, as a chart letters its isobars: on a knockout of the sheet
+// beneath, at the first of the preferred points (an index into the ring's
+// 96 steps, clockwise from north: east-south-east, then south-east,
+// north-east and south) whose label stays inside the frame, off the track,
+// its stamps and the other rings, else on whatever arc of the ring is in
+// the frame. The outermost ring drawn names the agency and its averaging.
+const RAYS = [28, 40, 16, 48, 4];
 const WINDS = [
-  { key: "radii_34_nm", kt: 34, name: "34 kt", at: 12 },
-  { key: "radii_50_nm", kt: 50, name: "50 kt", at: 24 },
-  { key: "radii_64_nm", kt: 64, name: "64 kt · JTWC 1-min winds", at: 36 },
+  { key: "radii_34_nm", kt: 34, name: "34 kt" },
+  { key: "radii_50_nm", kt: 50, name: "50 kt" },
+  { key: "radii_64_nm", kt: 64, name: "64 kt" },
 ];
+const AGENCY = " · JTWC 1-min winds";
 
 const STAMP_OFFSET = 11;
+// From this zoom on every fix is stamped with its day and time in JST.
+const TIMES_ZOOM = 6.5;
 // About how wide a letter of the chart's 11px lettering is, to keep labels
 // inside the frame.
 const LETTER = 6.4;
-const LABEL_STEP = 15;
 
 export function createStorm({ sheet, notes, fixes, milestones }) {
   const layer = svg("g", { class: "storm" }, sheet);
@@ -43,11 +43,15 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
   const rings = WINDS.map((wind, index) => ({
     ...wind,
     path: svg("path", { class: `ring ring--${wind.kt}`, pathLength: 1, "stroke-dasharray": "1 1" }, ringGroup),
-    leader: svg("path", { class: "leader" }, ringGroup),
-    label: svg("text", { class: "ring-label on-water", "dominant-baseline": "middle" }, ringGroup),
     index,
   }));
-  rings.forEach((ring) => text(ring.label, ring.name));
+  // The labels above every ring, so that a knockout hides only its own
+  // ring's line and the others' beneath it.
+  rings.forEach((ring) => {
+    ring.lettering = svg("g", { class: "ring-lettering" }, ringGroup);
+    ring.knockout = svg("rect", { class: "knockout", height: 14, rx: 0 }, ring.lettering);
+    ring.label = svg("text", { class: "ring-label", "text-anchor": "middle", "dominant-baseline": "central" }, ring.lettering);
+  });
 
   const stamps = pool(layer, (parent) => svg("text", { class: "stamp on-water" }, parent));
   const jmaGroup = svg("g", { class: "jma-series" }, layer);
@@ -82,16 +86,18 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
   readout.innerHTML =
     '<span class="readout__time"></span><span class="readout__utc"></span>' +
     '<span class="readout__row" data-row="wind"></span><span class="readout__row" data-row="pressure"></span>' +
-    '<span class="readout__agency">JTWC best track</span>';
+    '<span class="readout__agency">JTWC best track</span><span class="readout__fix"></span>';
   notes.appendChild(readout);
   const readoutParts = {
     time: readout.querySelector(".readout__time"),
     utc: readout.querySelector(".readout__utc"),
     wind: readout.querySelector('[data-row="wind"]'),
     pressure: readout.querySelector('[data-row="pressure"]'),
+    fix: readout.querySelector(".readout__fix"),
   };
 
-  const stampsByIndex = dateStamps(fixes);
+  const dayStamps = dateStamps(fixes);
+  const timeStamps = fixStamps(fixes);
   const ringCache = new Map();
   let ringFix = -1;
   let readoutKey = "";
@@ -104,8 +110,8 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
     return ringCache.get(index);
   }
 
-  function drawStamps(project, plottedIndex, inkIndex) {
-    const visible = stampsByIndex.filter(({ index }) => index <= plottedIndex);
+  function drawStamps(project, plottedIndex, inkIndex, zoom) {
+    const visible = (zoom >= TIMES_ZOOM ? timeStamps : dayStamps).filter(({ index }) => index <= plottedIndex);
     const nodes = stamps(visible.length);
 
     const boxes = [];
@@ -138,85 +144,65 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
     return boxes;
   }
 
-  // The labels' boxes on one ray, if the rings cross it far enough apart and
-  // the labels are clear there.
-  function contourOn(ray, drawn, screen, frame, taken, paths) {
-    const boxes = [];
-    let previous = null;
-
-    for (const ring of drawn) {
-      const [x, y] = screen.get(ring)[ray];
-      if (previous !== null && Math.abs(y - previous) < MIN_GAP) return null;
-      previous = y;
-
-      const width = ring.name.length * LETTER;
-      const east = ray < 48;
-      const left = east ? x + 5 : x - 5 - width;
-      const box = { left, right: left + width, top: y - 4, bottom: y + 10, x: east ? x + 5 : x - 5, y: y + 3, anchor: east ? "start" : "end" };
-      if (!isClear(box, frame, [...taken, ...boxes], paths)) return null;
-      boxes.push(box);
-    }
-
-    return boxes;
-  }
-
-  function drawRings(project, index, frame, reducedMotion, visible, taken, paths) {
+  // Each drawn ring, lettered on its own line (`ringLabelSpot`).
+  function drawRings(project, index, frame, reducedMotion, visible, taken, paths, isWater) {
     const geo = visible && index >= 0 ? ringsOf(index) : [null, null, null];
     const changed = index !== ringFix;
     ringFix = index;
 
-    const center = index >= 0 ? project(fixes[index].position) : [0, 0];
     const drawn = rings.filter((ring) => geo[ring.index]);
     const screen = new Map(drawn.map((ring) => [ring, geo[ring.index].map(project)]));
-    const contour = RAYS.reduce((found, ray) => found ?? contourOn(ray, drawn, screen, frame, taken, paths), null);
-    const east = Math.max(center[0], ...drawn.map((ring) => Math.max(...screen.get(ring).map(([x]) => x))));
-    const column = contour
-      ? null
-      : placeColumn([east + 18, center[1]], drawn.map((ring) => ring.name.length * LETTER), LABEL_STEP, frame, taken, paths);
     const boxes = [];
 
     rings.forEach((ring) => {
       const points = screen.get(ring);
       show(ring.path, Boolean(points));
-      show(ring.leader, Boolean(points));
-      show(ring.label, Boolean(points));
-      if (!points) return;
+      if (!points) {
+        show(ring.lettering, false);
+        return;
+      }
 
       set(ring.path, { d: `${pathOf(points)}Z` });
       if (changed) drawOn(ring.path, reducedMotion);
 
-      if (contour) {
-        const box = contour[drawn.indexOf(ring)];
-        set(ring.leader, { d: "" });
-        set(ring.label, { x: box.x.toFixed(1), y: box.y.toFixed(1), "text-anchor": box.anchor });
-        boxes.push(box);
-        return;
-      }
+      // The first ring lettered also names the agency, where it fits.
+      const others = drawn.filter((other) => other !== ring).map((other) => screen.get(other));
+      const find = (name) =>
+        ringLabelSpot(points, name.length * LETTER, frame, { rays: RAYS, taken: [...taken, ...boxes], paths: [...paths, ...others] });
+      let name = boxes.length === 0 ? ring.name + AGENCY : ring.name;
+      let spot = find(name);
+      if (!spot && name !== ring.name) spot = find((name = ring.name));
 
-      // Where no place in the column is clear either, the labels stand level
-      // with the centre regardless.
-      const order = drawn.indexOf(ring);
-      const columnX = column ? column.x : Math.min(east + 18, frame.width - 160);
-      const labelY = column ? column.boxes[order].y : center[1] + (order - (drawn.length - 1) / 2) * LABEL_STEP;
-      const [lx, ly] = points[ring.at];
-      set(ring.leader, { d: pathOf([[lx, ly], [columnX - 5, labelY]]) });
-      set(ring.label, { x: columnX.toFixed(1), y: labelY.toFixed(1), "text-anchor": "start" });
-      boxes.push({ left: columnX, right: columnX + ring.name.length * LETTER, top: labelY - 7, bottom: labelY + 7 });
+      show(ring.lettering, Boolean(spot));
+      if (!spot) return;
+
+      text(ring.label, name);
+      set(ring.label, { x: spot.x.toFixed(1), y: spot.y.toFixed(1) });
+      set(ring.knockout, {
+        x: spot.box.left.toFixed(1),
+        y: spot.box.top.toFixed(1),
+        width: (spot.box.right - spot.box.left).toFixed(1),
+        class: isWater(spot) ? "knockout knockout--water" : "knockout",
+      });
+      boxes.push(spot.box);
     });
 
     return boxes;
   }
 
-  function drawReadout(fix, visible, units) {
+  // The chart's time, and the values of the fix it has reached.
+  function drawReadout(fix, time, visible, units) {
     readout.hidden = !visible || !fix;
     if (readout.hidden) return;
 
-    const key = `${fix.t}|${units}`;
+    const lines = readoutAt(time, fix);
+    const key = `${lines.time}|${fix.t}|${units}`;
     if (key === readoutKey) return;
     readoutKey = key;
 
-    text(readoutParts.time, formatJst(fix.t));
-    text(readoutParts.utc, formatUtc(fix.t));
+    text(readoutParts.time, lines.time);
+    text(readoutParts.utc, lines.utc);
+    text(readoutParts.fix, lines.fix);
     text(readoutParts.wind, `Max wind ${display(figure(fix.wind_kt, "kt"), units)}`);
     text(
       readoutParts.pressure,
@@ -227,7 +213,7 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
   return {
     // `state` is the plan's (`../story/plan.js`); `project` maps [lng, lat]
     // to [x, y] on the sheet.
-    draw(state, { project, frame, units, reducedMotion }) {
+    draw(state, { project, frame, zoom, units, reducedMotion, isWater = () => true }) {
       const plotted = stateAt(fixes, state.plotted);
       const inked = state.inked === null ? null : stateAt(fixes, state.inked);
       const current = inked ?? plotted;
@@ -250,8 +236,8 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
       });
 
       const paths = [plottedPoints, inkedPoints];
-      const taken = drawStamps(project, plotted.index, inkIndex);
-      taken.push(...drawRings(project, current.index, frame, reducedMotion, state.rings, taken, paths));
+      const taken = drawStamps(project, plotted.index, inkIndex, zoom);
+      taken.push(...drawRings(project, current.index, frame, reducedMotion, state.rings, taken, paths, isWater));
 
       show(symbol, Boolean(current.head));
       if (current.head) {
@@ -260,9 +246,12 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
       }
 
       const reached = state.inked ?? state.plotted;
+      // Where the chart marks the places the storm struck, the JMA's
+      // milestones stand aside.
       jma.forEach(({ t, group, leader, label, places, width, position }) => {
-        show(group, t <= reached);
-        if (t > reached) return;
+        const shown = t <= reached && state.milestones !== false;
+        show(group, shown);
+        if (!shown) return;
         const [x, y] = project(position);
         const place = placeLabel([x, y], width, places, frame, taken, paths);
         taken.push(place.box);
@@ -272,7 +261,7 @@ export function createStorm({ sheet, notes, fixes, milestones }) {
         set(label, { x: place.dx.toFixed(1), y: place.dy, "text-anchor": place.anchor });
       });
 
-      drawReadout(current.fix, state.readout, units);
+      drawReadout(current.fix, state.inked ?? state.plotted, state.readout, units);
     },
 
     // The figures in the readout follow the reader's units.

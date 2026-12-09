@@ -77,3 +77,27 @@ export function formatUtc(time) {
   const date = new Date(time);
   return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
 }
+
+const TEN_MINUTES = 600_000;
+
+// The storm's readout at the chart's `time`: that time, to ten minutes,
+// in JST and UTC, and the best-track fix its values are from, since the
+// values are given only at the fixes.
+export function readout(time, fix) {
+  const shown = Math.floor(time / TEN_MINUTES) * TEN_MINUTES;
+  const fixTime = new Date(fix.t + JST_OFFSET);
+
+  return {
+    time: formatJst(shown),
+    utc: formatUtc(shown),
+    fix: `Values at the ${pad(fixTime.getUTCHours())}:${pad(fixTime.getUTCMinutes())} JST fix`,
+  };
+}
+
+// Every fix, stamped with its day and time in JST, for the chart close in.
+export function fixStamps(fixes) {
+  return fixes.map((fix, index) => {
+    const date = new Date(fix.t + JST_OFFSET);
+    return { index, label: `${DAYS[date.getUTCDay()]} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}` };
+  });
+}
