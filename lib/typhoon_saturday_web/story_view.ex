@@ -1,0 +1,94 @@
+defmodule TyphoonSaturdayWeb.StoryView do
+  @moduledoc """
+  Prepares the story for the page's template, on the server.
+
+  Hologram renders the template again in the browser after each action, so
+  everything the template shows is worked out here, once: each paragraph
+  and notice split into text and measured figures (`TyphoonSaturday.Units.Copy`),
+  each figure with its US customary equivalent; each chapter's camera as JSON
+  for the browser; each narration's length and cues as text.
+
+  The cover's camera and the race weekend's day scale are the chart's own,
+  not the story's content: the cover frames the storm on Thursday 10 October
+  with Suzuka to its north-west, and the day scale rules Thursday to Sunday
+  with Saturday struck.
+  """
+
+  alias TyphoonSaturday.Content.Story
+  alias TyphoonSaturday.Units.Copy
+
+  @cover_camera %{
+    "center" => [137.4, 28.6],
+    "zoom" => 4.9,
+    "pitch" => 0,
+    "bearing" => 0,
+    "duration_ms" => 3000,
+    "mode" => "ease"
+  }
+
+  @days [
+    {"Thu 10", "2019-10-10", false},
+    {"Fri 11", "2019-10-11", false},
+    {"Sat 12", "2019-10-12", true},
+    {"Sun 13", "2019-10-13", false}
+  ]
+
+  @doc "The camera the chart opens on, as a chapter's camera is written."
+  def cover_camera, do: @cover_camera
+
+  @doc "Everything the template iterates over."
+  @spec build(Story.t()) :: map()
+  def build(%Story{} = story) do
+    %{
+      cover: %{
+        title: story.title,
+        dek: story.dek,
+        byline: story.byline,
+        notice: story.notices |> List.first() |> segments(),
+        camera: Jason.encode!(@cover_camera)
+      },
+      chapters: Enum.map(story.chapters, &chapter/1),
+      notices: Enum.map(story.notices, &segments/1),
+      credits: story.credits,
+      days: for({label, date, struck} <- @days, do: %{label: label, date: date, struck: struck})
+    }
+  end
+
+  defp chapter(chapter) do
+    [lead | rest] = Enum.map(chapter.paragraphs, &segments/1)
+
+    %{
+      id: chapter.id,
+      heading_id: chapter.id <> "-title",
+      title: chapter.title,
+      style: "--accent: #{chapter.accent}",
+      camera: Jason.encode!(chapter.camera),
+      lead: [lead],
+      rest: rest,
+      narration: narration(chapter.narration)
+    }
+  end
+
+  defp narration(nil), do: nil
+
+  defp narration(%{media_url: url, cues: cues}) do
+    %{
+      media_url: url,
+      length: cues |> List.last() |> Map.fetch!(:end) |> clock(),
+      cues:
+        for cue <- cues do
+          %{start: seconds(cue.start), end: seconds(cue.end), text: cue.text <> " "}
+        end
+    }
+  end
+
+  defp segments(nil), do: nil
+  defp segments(text), do: Copy.segments(text)
+
+  defp seconds(value), do: Float.to_string(value / 1)
+
+  defp clock(seconds) do
+    total = round(seconds)
+    "#{div(total, 60)}:#{total |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+  end
+end

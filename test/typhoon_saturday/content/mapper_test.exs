@@ -90,6 +90,34 @@ defmodule TyphoonSaturday.Content.MapperTest do
     refute a.datasets["hakone_rain_10min"].etag == c.datasets["hakone_rain_10min"].etag
   end
 
+  test "gives each chapter its narration: the recording and its sentences",
+       %{entries: entries} do
+    {:ok, bundle} = Mapper.bundle(entries)
+    [first | _] = bundle.story.chapters
+
+    assert %{media_url: "/audio/narration/01.mp3", cues: [cue | _] = cues} = first.narration
+    assert length(cues) == 6
+
+    assert cue == %{
+             start: 0.0,
+             end: 7.9,
+             text:
+               "In the first week of October 2019, a tropical depression formed over the open Pacific, south of Wake Island."
+           }
+
+    assert Enum.all?(
+             bundle.story.chapters,
+             &match?(%{media_url: "/audio/narration/" <> _}, &1.narration)
+           )
+  end
+
+  test "a chapter without narration has none", %{entries: entries} do
+    {:ok, bundle} =
+      Mapper.bundle(put_data(entries, "chapter", "friday-the-call", "narration", nil))
+
+    assert Enum.find(bundle.story.chapters, &(&1.id == "friday-the-call")).narration == nil
+  end
+
   test "ignores relations to entries that are not published", %{entries: entries} do
     entries = Map.update!(entries, "lap", fn _ -> [] end)
     {:ok, bundle} = Mapper.bundle(entries)
@@ -144,6 +172,24 @@ defmodule TyphoonSaturday.Content.MapperTest do
       bad = put_data(entries, "series", "hakone_rain_10min", "key", "../secrets")
       assert {:error, message} = Mapper.bundle(bad)
       assert message =~ "key"
+    end
+
+    test "narration from anywhere but the site or https, or with broken cues",
+         %{entries: entries} do
+      [friday] = Enum.filter(entries["chapter"], &(&1["data"]["key"] == "friday-the-call"))
+      transcript = friday["data"]["narration"]
+
+      for narration <- [
+            %{transcript | "media_url" => "javascript:alert(1)"},
+            %{transcript | "media_url" => "//evil.example/a.mp3"},
+            %{transcript | "segments" => [%{"start" => 3, "end" => 1, "text" => "Backwards."}]},
+            %{transcript | "segments" => [%{"start" => 0, "end" => 1, "text" => " "}]},
+            "02.mp3"
+          ] do
+        bad = put_data(entries, "chapter", "friday-the-call", "narration", narration)
+        assert {:error, message} = Mapper.bundle(bad), inspect(narration)
+        assert message =~ "narration of chapter friday-the-call"
+      end
     end
 
     test "no story at all", %{entries: entries} do

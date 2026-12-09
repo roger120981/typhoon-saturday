@@ -30,7 +30,8 @@ config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Cont
 config :esbuild,
   version: "0.25.4",
   typhoon_saturday: [
-    args: ~w(js/app.js css/app.css --bundle --target=es2022 --outdir=../priv/static/assets),
+    args:
+      ~w(js/boot.js js/app.js css/app.css --bundle --target=es2022 --outdir=../priv/static/assets --external:/fonts/*),
     cd: Path.expand("../assets", __DIR__)
   ]
 

@@ -1,11 +1,16 @@
 defmodule TyphoonSaturdayWeb.MainLayout do
   @moduledoc """
-  The document around the story page: MapLibre's stylesheet, the app's own
-  stylesheet and script, and Hologram's runtime.
+  The document around the story page: the two typefaces, MapLibre's
+  stylesheet, the app's own stylesheet and scripts, and Hologram's runtime.
 
-  The app's script is a classic deferred script rather than a `js_import`:
-  Hologram builds one bundle per page and would run an imported module again
-  for each of them.
+  The faces are preloaded from `/fonts` at the same URLs the stylesheet and
+  the map's style ask for, so each file is fetched once.
+
+  `boot.js` is a small blocking script: it marks the document as scripted
+  and picks the reader's units before the first paint, so figures never
+  switch under the reader's eyes. The app's script is a classic deferred
+  script rather than a `js_import`: Hologram builds one bundle per page and
+  would run an imported module again for each of them.
   """
 
   use Hologram.Component
@@ -15,13 +20,18 @@ defmodule TyphoonSaturdayWeb.MainLayout do
 
   prop :page_title, :string, default: "The Weekend the Typhoon Took Saturday"
 
+  prop :description, :string,
+    default:
+      "Typhoon Hagibis, the 2019 Japanese Grand Prix at Suzuka, and the day of the race weekend that never happened."
+
   # Runs on the server only, so the digested asset paths of a release are
   # resolved here and the browser receives them as plain strings.
   def init(_props, component, _server) do
     put_state(component,
       maplibre_css: Endpoint.static_path("/assets/maplibre-gl.css"),
       app_css: Endpoint.static_path("/assets/css/app.css"),
-      app_js: Endpoint.static_path("/assets/js/app.js")
+      app_js: Endpoint.static_path("/assets/js/app.js"),
+      boot_js: Endpoint.static_path("/assets/js/boot.js")
     )
   end
 
@@ -32,9 +42,15 @@ defmodule TyphoonSaturdayWeb.MainLayout do
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content={@description} />
+        <meta name="color-scheme" content="light" />
+        <meta name="theme-color" content="#e8edee" />
         <title>{@page_title}</title>
+        <link rel="preload" href="/fonts/routed-gothic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+        <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
         <link rel="stylesheet" href={@maplibre_css} />
         <link rel="stylesheet" href={@app_css} />
+        <script src={@boot_js}></script>
         <Runtime />
         <script defer src={@app_js}></script>
       </head>

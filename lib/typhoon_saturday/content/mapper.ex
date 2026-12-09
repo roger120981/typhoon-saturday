@@ -138,7 +138,8 @@ defmodule TyphoonSaturday.Content.Mapper do
       datasets:
         @dataset_relations |> Enum.flat_map(related) |> Enum.filter(&Map.has_key?(datasets, &1)),
       events: related.("events"),
-      shots: related.("shots")
+      shots: related.("shots"),
+      narration: narration!(data["narration"], id)
     }
 
     {chapter, position!(data["position"], id), data["narration"]}
@@ -209,6 +210,42 @@ defmodule TyphoonSaturday.Content.Mapper do
       do: value,
       else: invalid!("#{label} must be a number from #{min} to #{max}")
   end
+
+  # The transcript-field value the page renders: where the recording is
+  # served (a path of this site or an https URL) and its sentences in order.
+  defp narration!(nil, _id), do: nil
+
+  defp narration!(%{"media_url" => url, "segments" => [_ | _] = segments}, id)
+       when length(segments) <= 200 do
+    label = "narration of chapter #{id}"
+
+    media_url =
+      if is_binary(url) and url =~ ~r{\A/(?!/)[a-z0-9_\-/.]+\z} and
+           not String.contains?(url, ".."),
+         do: url,
+         else: url!(url, label)
+
+    {cues, _end} =
+      Enum.map_reduce(segments, 0, fn segment, previous_end ->
+        cue = cue!(segment, previous_end, label)
+        {cue, cue.end}
+      end)
+
+    %{media_url: media_url, cues: cues}
+  end
+
+  defp narration!(_narration, id),
+    do: invalid!("narration of chapter #{id} must have a media_url and segments")
+
+  defp cue!(%{"start" => start, "end" => stop, "text" => text}, previous_end, label)
+       when is_number(start) and is_number(stop) do
+    if start < previous_end or stop <= start,
+      do: invalid!("#{label}: a cue at #{start} s runs backwards or overlaps the one before")
+
+    %{start: start / 1, end: stop / 1, text: text!(text, 1000, "#{label}: cue text")}
+  end
+
+  defp cue!(_segment, _previous_end, label), do: invalid!("#{label}: malformed cue")
 
   defp related(%{"relations" => relations}, field, keys_by_id) when is_map(relations) do
     for %{"id" => id} <- List.wrap(relations[field]),
