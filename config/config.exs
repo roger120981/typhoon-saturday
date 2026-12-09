@@ -21,6 +21,10 @@ config :typhoon_saturday, TyphoonSaturdayWeb.Endpoint,
   pubsub_server: TyphoonSaturday.PubSub,
   live_view: [signing_salt: "ZqU37oMX"]
 
+# Where the story's content comes from. The fixture holds placeholder content;
+# a CMS-backed adapter implementing TyphoonSaturday.Content can replace it.
+config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.Fixture
+
 # Configure LiveView
 config :phoenix_live_view,
   # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.
