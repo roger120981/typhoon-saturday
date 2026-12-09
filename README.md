@@ -17,6 +17,7 @@ $ mix setup                  # deps, esbuild, MapLibre from npm, first build
 $ mix holo                   # http://localhost:4000
 $ PORT=4310 mix holo         # on another port
 $ mix test
+$ mix test.js                # the browser modules' tests, on Node's test runner
 ```
 
 `mix holo` starts Phoenix with Hologram's compiler and live reload. A plain `mix phx.server` does not start Hologram in development unless `HOLOGRAM_START=1` is set.

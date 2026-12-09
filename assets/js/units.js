@@ -1,0 +1,148 @@
+// Converts and formats measured figures for a reader of US customary units or
+// metric ones: the browser's half of TyphoonSaturday.Units, for the chart's
+// labels and readouts. Pure; both halves run test/fixtures/units/figures.json.
+//
+// A converted figure keeps the significant figures of its source as written
+// (at least 2, or 3 for speeds; at most 3) within the decimals each unit is
+// usually given to; pressure in inHg always has two decimals. Number and unit
+// are joined by a no-break space.
+
+const NBSP = " ";
+
+// Each unit's size in its dimension's base unit (m, m/s, Pa).
+const UNITS = {
+  mm: ["length", 0.001],
+  m: ["length", 1],
+  km: ["length", 1000],
+  in: ["length", 0.0254],
+  ft: ["length", 0.3048],
+  mi: ["length", 1609.344],
+  nmi: ["length", 1852],
+  "m/s": ["speed", 1],
+  "km/h": ["speed", 1000 / 3600],
+  mph: ["speed", 0.44704],
+  kt: ["speed", 1852 / 3600],
+  hPa: ["pressure", 100],
+  inHg: ["pressure", 3386.389],
+};
+
+// The US customary unit a measured unit is read in, and for knots, which
+// belong to neither system, the metric one as well.
+const US = { mm: "in", m: "ft", km: "mi", "km/h": "mph", "m/s": "mph", hPa: "inHg", kt: "mph" };
+const METRIC = { kt: "km/h" };
+
+// [fewest significant figures, most decimals], or a fixed number of decimals.
+const ROUNDING = {
+  in: [2, 2],
+  ft: [2, 1],
+  mi: [2, 1],
+  mph: [3, 0],
+  "km/h": [3, 0],
+  inHg: { fixed: 2 },
+};
+const MAX_SIGNIFICANT = 3;
+
+export const SYSTEMS = ["us", "metric"];
+
+function unit(name) {
+  const found = UNITS[name];
+  if (!found) throw new Error(`unknown unit ${JSON.stringify(name)}`);
+  return found;
+}
+
+export function convert(value, from, to) {
+  const [dimension, fromSize] = unit(from);
+  const [toDimension, toSize] = unit(to);
+  if (dimension !== toDimension) throw new Error(`cannot convert ${from} to ${to}`);
+  return (value * fromSize) / toSize;
+}
+
+// Leading zeros never count, nor do the trailing zeros of a whole number.
+export function significantFigures(text) {
+  const digits = String(text).replace(/[^0-9.]/g, "");
+  const [whole, fraction = ""] = digits.split(".", 2);
+
+  if (fraction === "") return whole.replace(/^0+/, "").replace(/0+$/, "").length;
+  return (whole + fraction).replace(/^0+/, "").length;
+}
+
+function scaled(value, decimals) {
+  return decimals >= 0 ? Math.round(value * 10 ** decimals) : Math.round(value / 10 ** -decimals);
+}
+
+// The decimals that keep `significant` figures, negative to round to tens and
+// beyond; a value rounding up into the next power of ten loses one more.
+function decimalsFor(value, significant) {
+  if (value === 0) return 0;
+  const decimals = significant - 1 - Math.floor(Math.log10(Math.abs(value)));
+  return Math.abs(scaled(value, decimals)) >= 10 ** significant ? decimals - 1 : decimals;
+}
+
+function group(digits) {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function formatDecimals(value, decimals) {
+  if (decimals <= 0) return group(String(scaled(value, decimals) * 10 ** -decimals));
+
+  const scaledValue = scaled(value, decimals);
+  const size = 10 ** decimals;
+  const fraction = String(scaledValue % size).padStart(decimals, "0");
+  return `${group(String(Math.trunc(scaledValue / size)))}.${fraction}`;
+}
+
+// Formats `value`, already in `unitName`, to `significant` figures within the
+// unit's rounding, with thousands separators.
+export function format(value, significant, unitName) {
+  const rounding = ROUNDING[unitName] ?? [2, 1];
+  const decimals = rounding.fixed ?? Math.min(
+    decimalsFor(value, Math.min(Math.max(significant, rounding[0]), MAX_SIGNIFICANT)),
+    rounding[1],
+  );
+  return formatDecimals(value, decimals);
+}
+
+function converted(value, significant, from, to) {
+  return `${format(convert(value, from, to), significant, to)}${NBSP}${to}`;
+}
+
+function parse(text) {
+  const number = Number(text.replace(/,/g, ""));
+  if (text === "" || !Number.isFinite(number)) throw new Error(`not a number: ${text}`);
+  return number;
+}
+
+// A figure as written (`"922.5"`, or a number from a dataset) in `unitName`:
+// its value, its original, its US customary equivalent and, for knots, its
+// metric one.
+export function figure(written, unitName) {
+  const usUnit = US[unitName];
+  if (!usUnit) throw new Error(`unknown unit ${JSON.stringify(unitName)}`);
+
+  const text = String(written).trim();
+  const value = parse(text);
+  const significant = significantFigures(text);
+  const metricUnit = METRIC[unitName];
+
+  return {
+    value,
+    unit: unitName,
+    original: `${text}${NBSP}${unitName}`,
+    us: converted(value, significant, unitName, usUnit),
+    metric: metricUnit ? converted(value, significant, unitName, metricUnit) : null,
+  };
+}
+
+// The figure as a reader of "us" or "metric" units reads it; the measured
+// original is always there.
+export function display(fig, system) {
+  if (fig.metric === null) return system === "us" ? `${fig.us} (${fig.original})` : fig.original;
+  return `${fig.original} (${system === "us" ? fig.us : fig.metric})`;
+}
+
+// Only the reader's equivalent, for tight chart labels that show the original
+// next to it: "184 mph" or "296 km/h" for knots, the original for metric.
+export function equivalent(fig, system) {
+  if (fig.metric === null) return system === "us" ? fig.us : fig.original;
+  return system === "us" ? fig.us : fig.metric;
+}

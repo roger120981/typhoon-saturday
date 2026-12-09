@@ -1,0 +1,46 @@
+{
+  "about": "Shared cases for the units modules: TyphoonSaturday.Units (Elixir) and assets/js/units.js (JavaScript) must turn each measured figure into exactly these strings. A figure keeps the significant figures of its source (at least 2, or 3 for speeds; at most 3), within each unit's decimals. Number and unit are joined by a no-break space. The original keeps the number as written.",
+  "figures": [
+    {"value": "922.5", "unit": "mm", "original": "922.5\u00a0mm", "us": "36.3\u00a0in", "metric": null},
+    {"value": "88.5", "unit": "mm", "original": "88.5\u00a0mm", "us": "3.48\u00a0in", "metric": null},
+    {"value": "0.5", "unit": "mm", "original": "0.5\u00a0mm", "us": "0.02\u00a0in", "metric": null},
+    {"value": "0", "unit": "mm", "original": "0\u00a0mm", "us": "0\u00a0in", "metric": null},
+    {"value": "3000", "unit": "mm", "original": "3000\u00a0mm", "us": "120\u00a0in", "metric": null},
+    {"value": "12.46", "unit": "m", "original": "12.46\u00a0m", "us": "40.9\u00a0ft", "metric": null},
+    {"value": "10.75", "unit": "m", "original": "10.75\u00a0m", "us": "35.3\u00a0ft", "metric": null},
+    {"value": "70", "unit": "m", "original": "70\u00a0m", "us": "230\u00a0ft", "metric": null},
+    {"value": "190", "unit": "km", "original": "190\u00a0km", "us": "120\u00a0mi", "metric": null},
+    {"value": "193", "unit": "km", "original": "193\u00a0km", "us": "120\u00a0mi", "metric": null},
+    {"value": "192", "unit": "km", "original": "192\u00a0km", "us": "119\u00a0mi", "metric": null},
+    {"value": "10", "unit": "km", "original": "10\u00a0km", "us": "6.2\u00a0mi", "metric": null},
+    {"value": "5.8", "unit": "km", "original": "5.8\u00a0km", "us": "3.6\u00a0mi", "metric": null},
+    {"value": "1,250", "unit": "km", "original": "1,250\u00a0km", "us": "777\u00a0mi", "metric": null},
+    {"value": "4000", "unit": "km", "original": "4000\u00a0km", "us": "2,500\u00a0mi", "metric": null},
+    {"value": "110", "unit": "km/h", "original": "110\u00a0km/h", "us": "68\u00a0mph", "metric": null},
+    {"value": "295", "unit": "km/h", "original": "295\u00a0km/h", "us": "183\u00a0mph", "metric": null},
+    {"value": "18.5", "unit": "m/s", "original": "18.5\u00a0m/s", "us": "41\u00a0mph", "metric": null},
+    {"value": "915", "unit": "hPa", "original": "915\u00a0hPa", "us": "27.02\u00a0inHg", "metric": null},
+    {"value": "890", "unit": "hPa", "original": "890\u00a0hPa", "us": "26.28\u00a0inHg", "metric": null},
+    {"value": "1010", "unit": "hPa", "original": "1010\u00a0hPa", "us": "29.83\u00a0inHg", "metric": null},
+    {"value": "160", "unit": "kt", "original": "160\u00a0kt", "us": "184\u00a0mph", "metric": "296\u00a0km/h"},
+    {"value": "35", "unit": "kt", "original": "35\u00a0kt", "us": "40\u00a0mph", "metric": "65\u00a0km/h"},
+    {"value": "64", "unit": "kt", "original": "64\u00a0kt", "us": "74\u00a0mph", "metric": "119\u00a0km/h"}
+  ],
+  "displays": [
+    {"value": "922.5", "unit": "mm", "system": "us", "text": "36.3\u00a0in (922.5\u00a0mm)"},
+    {"value": "922.5", "unit": "mm", "system": "metric", "text": "922.5\u00a0mm"},
+    {"value": "160", "unit": "kt", "system": "us", "text": "160\u00a0kt (184\u00a0mph)"},
+    {"value": "160", "unit": "kt", "system": "metric", "text": "160\u00a0kt (296\u00a0km/h)"}
+  ],
+  "conversions": [
+    {"value": 1, "from": "in", "to": "mm", "result": 25.4},
+    {"value": 1, "from": "ft", "to": "m", "result": 0.3048},
+    {"value": 1, "from": "mi", "to": "km", "result": 1.609344},
+    {"value": 100, "from": "km/h", "to": "mph", "result": 62.13711922373339},
+    {"value": 1, "from": "kt", "to": "km/h", "result": 1.852},
+    {"value": 1, "from": "kt", "to": "mph", "result": 1.1507794480235425},
+    {"value": 1, "from": "m/s", "to": "mph", "result": 2.2369362920544025},
+    {"value": 1, "from": "inHg", "to": "hPa", "result": 33.86389},
+    {"value": 1, "from": "nmi", "to": "km", "result": 1.852}
+  ]
+}

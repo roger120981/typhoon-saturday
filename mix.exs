@@ -77,8 +77,24 @@ defmodule TyphoonSaturday.MixProject do
         "assets.maplibre",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      "test.js": &run_js_tests/1,
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "test",
+        "test.js"
+      ]
     ]
+  end
+
+  # The browser modules' tests run on Node's own test runner, with no npm
+  # package: `mix test.js` (or `npm test --prefix assets`).
+  defp run_js_tests(_args) do
+    files = Path.wildcard("assets/js/test/*.test.js")
+    {_output, status} = System.cmd("node", ["--test" | files], into: IO.stream())
+
+    if status != 0, do: Mix.raise("the JavaScript tests failed")
   end
 
   defp install_npm_packages(_args) do
