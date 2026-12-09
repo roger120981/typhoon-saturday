@@ -3,6 +3,10 @@ defmodule TyphoonSaturdayWeb.StoryPage do
   The story: a header and its chapters, scrolling over one sticky map.
 
   The server renders all of the text, so the story reads without JavaScript.
+  In the browser, `assets/js/story_scroll.js` watches the chapters and
+  dispatches `:enter_chapter` only when the active chapter changes; the action
+  marks the chapter as current and moves the map's camera to it. Scrolling
+  itself never goes through an action, since each one re-renders the page.
   """
 
   use Hologram.Page
@@ -13,6 +17,10 @@ defmodule TyphoonSaturdayWeb.StoryPage do
   route "/"
 
   layout TyphoonSaturdayWeb.MainLayout
+
+  # The map's cid, also written in the template, where module attributes are
+  # not in scope.
+  @map_cid "story-map"
 
   # OpenFreeMap's dark basemap needs no key.
   @map_style "https://tiles.openfreemap.org/styles/dark"
@@ -68,5 +76,24 @@ defmodule TyphoonSaturdayWeb.StoryPage do
       </article>
     </main>
     """
+  end
+
+  def action(:enter_chapter, %{chapter_id: chapter_id} = params, component) do
+    chapter = Enum.find(component.state.story.chapters, &(&1.id == chapter_id))
+
+    if chapter && chapter_id != component.state.active_chapter_id do
+      move_camera(chapter.camera, params[:reduced_motion] == true)
+      put_state(component, active_chapter_id: chapter_id, accent: chapter.accent)
+    else
+      component
+    end
+  end
+
+  defp move_camera(camera, reduced_motion?) do
+    case Camera.move(camera, reduced_motion?) do
+      {:fly_to, opts} -> HoloMap.API.fly_to(@map_cid, opts)
+      {:ease_to, opts} -> HoloMap.API.ease_to(@map_cid, opts)
+      {:jump_to, opts} -> HoloMap.API.jump_to(@map_cid, opts)
+    end
   end
 end
