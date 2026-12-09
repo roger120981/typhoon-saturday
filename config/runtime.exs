@@ -22,18 +22,23 @@ if config_env() != :test do
       :ok
 
     cms_url ->
-      read_key =
-        case System.get_env("CMS_READ_KEY", "") do
-          "" -> raise "environment variable CMS_READ_KEY is missing; CMS_URL is set"
-          key -> key
-        end
+      case {System.get_env("CMS_READ_KEY", ""), config_env()} do
+        {"", :prod} ->
+          raise "environment variable CMS_READ_KEY is missing; CMS_URL is set"
 
-      config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.CMS
+        {"", _env} ->
+          # Outside production CMS_URL alone is enough for `mix cms.load`,
+          # which writes with CMS_WRITE_KEY; the app keeps the snapshot.
+          :ok
 
-      config :typhoon_saturday, TyphoonSaturday.Content.CMS,
-        url: cms_url,
-        read_key: read_key,
-        ttl_seconds: String.to_integer(System.get_env("CMS_CACHE_TTL_SECONDS", "300"))
+        {read_key, _env} ->
+          config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.CMS
+
+          config :typhoon_saturday, TyphoonSaturday.Content.CMS,
+            url: cms_url,
+            read_key: read_key,
+            ttl_seconds: String.to_integer(System.get_env("CMS_CACHE_TTL_SECONDS", "300"))
+      end
   end
 
   # The secret of the CMS's webhook to POST /cms/refresh; unset, the route is off.
