@@ -5,13 +5,14 @@ defmodule TyphoonSaturday.MixProject do
     [
       app: :typhoon_saturday,
       version: "0.1.0",
-      elixir: "~> 1.17",
+      elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      compilers: Mix.compilers() ++ [:hologram],
+      listeners: [Phoenix.CodeReloader],
+      releases: [typhoon_saturday: [include_executables_for: [:unix]]]
     ]
   end
 
@@ -31,9 +32,9 @@ defmodule TyphoonSaturday.MixProject do
     ]
   end
 
-  # Specifies which paths to compile per environment.
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
-  defp elixirc_paths(_), do: ["lib"]
+  # Hologram pages, layouts and components live in `app/`.
+  defp elixirc_paths(:test), do: ["app", "lib", "test/support"]
+  defp elixirc_paths(_), do: ["app", "lib"]
 
   # Specifies your project dependencies.
   #
@@ -42,9 +43,8 @@ defmodule TyphoonSaturday.MixProject do
     [
       {:phoenix, "~> 1.8.15"},
       {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:phoenix_live_view, "~> 1.2.0"},
-      {:lazy_html, ">= 0.1.0", only: :test},
+      {:hologram, "~> 0.12.11"},
+      {:holo_map, "~> 0.4"},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
@@ -60,16 +60,41 @@ defmodule TyphoonSaturday.MixProject do
   #     $ mix setup
   #
   # See the documentation for `Mix` for more info on aliases.
+  #
+  # MapLibre is installed from npm before compiling: Hologram resolves the
+  # `maplibre-gl` import of holo_map against `assets/package.json` when it
+  # builds the page bundle.
   defp aliases do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
-      "assets.setup": ["esbuild.install --if-missing"],
-      "assets.build": ["compile", "esbuild typhoon_saturday"],
+      "assets.setup": ["esbuild.install --if-missing", "assets.npm"],
+      "assets.npm": &install_npm_packages/1,
+      "assets.maplibre": &copy_maplibre_files/1,
+      "assets.build": ["compile", "esbuild typhoon_saturday", "assets.maplibre"],
       "assets.deploy": [
         "esbuild typhoon_saturday --minify",
+        "assets.maplibre",
         "phx.digest"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
+  end
+
+  defp install_npm_packages(_args) do
+    {_output, 0} =
+      System.cmd("npm", ["ci", "--prefix", "assets", "--no-audit", "--no-fund"],
+        into: IO.stream()
+      )
+  end
+
+  # MapLibre starts its tile worker from a URL and needs its own stylesheet, so
+  # both are served as static files next to the app's assets.
+  defp copy_maplibre_files(_args) do
+    dist = "assets/node_modules/maplibre-gl/dist"
+    File.mkdir_p!("priv/static/assets")
+
+    for file <- ~w(maplibre-gl.css maplibre-gl-worker.mjs) do
+      File.cp!(Path.join(dist, file), Path.join("priv/static/assets", file))
+    end
   end
 end

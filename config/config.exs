@@ -18,26 +18,19 @@ config :typhoon_saturday, TyphoonSaturdayWeb.Endpoint,
     formats: [html: TyphoonSaturdayWeb.ErrorHTML, json: TyphoonSaturdayWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: TyphoonSaturday.PubSub,
-  live_view: [signing_salt: "ZqU37oMX"]
+  pubsub_server: TyphoonSaturday.PubSub
 
 # Where the story's content comes from. The fixture holds placeholder content;
 # a CMS-backed adapter implementing TyphoonSaturday.Content can replace it.
 config :typhoon_saturday, TyphoonSaturday.Content, adapter: TyphoonSaturday.Content.Fixture
 
-# Configure LiveView
-config :phoenix_live_view,
-  # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.
-  root_tag_attribute: "phx-r"
-
-# Configure esbuild (the version is required)
+# Configure esbuild (the version is required). It builds the app's own script
+# and stylesheet; Hologram bundles the pages, holo_map and MapLibre itself.
 config :esbuild,
   version: "0.25.4",
   typhoon_saturday: [
-    args:
-      ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
-    cd: Path.expand("../assets", __DIR__),
-    env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+    args: ~w(js/app.js css/app.css --bundle --target=es2022 --outdir=../priv/static/assets),
+    cd: Path.expand("../assets", __DIR__)
   ]
 
 # Configure Elixir's Logger

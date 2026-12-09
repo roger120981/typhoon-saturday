@@ -35,3 +35,8 @@ typhoon_saturday-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Environment files hold secrets; only the documented example is committed.
+.env
+.env.*
+*.env

@@ -1,0 +1,108 @@
+/* Technical skeleton only: neutral, system fonts, no design decisions yet. */
+
+:root {
+  color-scheme: dark;
+  --background: #0d0f12;
+  --text: #e6e8eb;
+  --muted: #a3a9b1;
+  --panel: rgb(13 15 18 / 0.86);
+  --accent: #7aa2f7;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  background: var(--background);
+  color: var(--text);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.story {
+  position: relative;
+}
+
+/* The map fills the viewport and stays put while the text scrolls over it. */
+.story-map {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+
+.story-map__canvas {
+  height: 100%;
+}
+
+.story-text {
+  position: relative;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+
+/*
+ * The header and every chapter are at least a viewport high and follow each
+ * other with no gap, so the middle of the viewport is always inside exactly
+ * one of them, and a fast scroll cannot leave a chapter behind unnoticed.
+ */
+.story-header,
+.chapter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 2rem 1rem;
+}
+
+.story-header > *,
+.chapter__card {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  pointer-events: auto;
+}
+
+.story-header h1 {
+  margin: 0 auto 0.5rem;
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.story-dek {
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.chapter__card {
+  padding: 1.25rem 1.5rem;
+  background: var(--panel);
+  border-left: 4px solid transparent;
+}
+
+.chapter[aria-current] .chapter__card {
+  border-left-color: var(--accent);
+}
+
+.chapter h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+}
+
+.chapter p {
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .story-header > *,
+  .chapter__card {
+    margin-left: 6vw;
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "typhoon-saturday-assets",
+  "private": true,
+  "dependencies": {
+    "maplibre-gl": "^6.19.0"
+  }
+}

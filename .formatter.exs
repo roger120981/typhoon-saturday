@@ -1,5 +1,4 @@
 [
-  import_deps: [:phoenix],
-  plugins: [Phoenix.LiveView.HTMLFormatter],
-  inputs: ["*.{heex,ex,exs}", "{config,lib,test}/**/*.{heex,ex,exs}"]
+  import_deps: [:phoenix, :hologram],
+  inputs: ["*.{ex,exs}", "{app,config,lib,test}/**/*.{ex,exs}"]
 ]
