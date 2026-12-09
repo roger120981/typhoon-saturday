@@ -138,8 +138,7 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     end
 
     assert colophon =~ "OpenFreeMap"
-    assert colophon =~ "Routed Gothic"
-    assert colophon =~ "Literata"
+    for family <- ["Fraunces", "Instrument Sans", "IBM Plex Mono"], do: assert(colophon =~ family)
   end
 
   test "is one English document with landmarks and a skip link", %{html: html} do
@@ -159,6 +158,36 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     end
   end
 
+  test "rules the chapters along the bar, a rail the browser fills as the reader goes",
+       %{html: html} do
+    [bar] = Regex.run(~r{<header class="chrome">.*?</header>}s, html)
+
+    assert bar =~ ~s(<nav class="chapter-index" aria-label="Chapters">)
+    assert bar =~ ~r{<span class="chapter-index__fill" data-rail-fill="fill" aria-hidden="true">}
+  end
+
+  test "links back to the stories site from the bar and from the end card", %{html: html} do
+    [bar] = Regex.run(~r{<header class="chrome">.*?</header>}s, html)
+
+    assert bar =~
+             ~r{<a class="chrome__home" href="https://stories.cruzdigitals.com">.*?Stories</a>}s
+
+    [card] = Regex.run(~r{<section class="end-card".*?</section>}s, html)
+    assert card =~ ~s(href="https://stories.cruzdigitals.com">Stories</a>)
+    assert card =~ ~s(href="#story-title")
+    assert card =~ ~s(href="#colophon-title")
+
+    {card_at, _} = :binary.match(html, ~s(class="end-card"))
+    {main_end, _} = :binary.match(html, "</main>")
+    {colophon_at, _} = :binary.match(html, ~s(class="colophon"))
+    assert main_end < card_at and card_at < colophon_at
+  end
+
+  test "is set dark, for the browser's own controls too", %{html: html} do
+    assert html =~ ~s(<meta name="color-scheme" content="dark" />)
+    assert html =~ ~s(<meta name="theme-color" content="#0b0a09" />)
+  end
+
   test "says what continuing into the next chapter does", %{html: html} do
     [follow] = Regex.run(~r{<label class="narration__follow">.*?</label>}s, html)
     [_, described_by] = Regex.run(~r{aria-describedby="([^"]+)"}, follow)
@@ -175,10 +204,10 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     assert html =~ ~s(id="hm--story-map")
   end
 
-  test "loads MapLibre's stylesheet and preloads the two faces", %{html: html} do
+  test "loads MapLibre's stylesheet and preloads the three faces", %{html: html} do
     assert html =~ ~s(href="/assets/maplibre-gl.css")
 
-    for font <- ~w(routed-gothic literata) do
+    for font <- ~w(fraunces instrument-sans ibm-plex-mono) do
       assert html =~
                ~r{<link[^>]*rel="preload"[^>]*href="/fonts/#{font}.woff2"[^>]*as="font"[^>]*crossorigin}
     end
@@ -330,7 +359,8 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
   end
 
   test "serves its fonts and their licences", %{conn: conn} do
-    for file <- ~w(routed-gothic.woff2 literata.woff2 OFL-RoutedGothic.txt OFL-Literata.txt) do
+    for file <-
+          ~w(fraunces.woff2 instrument-sans.woff2 ibm-plex-mono.woff2 OFL-Fraunces.txt OFL-InstrumentSans.txt OFL-IBMPlexMono.txt FONTLOG.txt) do
       assert get(conn, "/fonts/" <> file).status == 200, file
     end
   end

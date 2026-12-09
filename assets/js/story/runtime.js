@@ -1,5 +1,5 @@
 // The story in the browser: where the reader is, what the chart shows
-// there, and the controls in the margin.
+// there, and the controls in the bar.
 //
 // Scrolling never goes through Hologram, where every action renders the
 // page again. One animation frame per change of scroll position reads

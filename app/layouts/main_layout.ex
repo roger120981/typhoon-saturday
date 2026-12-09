@@ -1,6 +1,6 @@
 defmodule TyphoonSaturdayWeb.MainLayout do
   @moduledoc """
-  The document around the story page: the two typefaces, MapLibre's
+  The document around the story page: the three typefaces, MapLibre's
   stylesheet, the app's own stylesheet and scripts, and Hologram's runtime.
 
   The faces are preloaded at the same URLs the stylesheet and the map's
@@ -39,8 +39,11 @@ defmodule TyphoonSaturdayWeb.MainLayout do
       app_css: Endpoint.static_path("/assets/css/app.css"),
       app_js: Endpoint.static_path("/assets/js/app.js"),
       boot_js: Endpoint.static_path("/assets/js/boot.js"),
-      gothic_font: Endpoint.static_path("/fonts/routed-gothic.woff2"),
-      literata_font: Endpoint.static_path("/fonts/literata.woff2"),
+      fonts:
+        Enum.map(
+          ~w(fraunces instrument-sans ibm-plex-mono),
+          &Endpoint.static_path("/fonts/#{&1}.woff2")
+        ),
       counter: VisitCounter.script()
     )
   end
@@ -53,11 +56,12 @@ defmodule TyphoonSaturdayWeb.MainLayout do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="description" content={@description} />
-        <meta name="color-scheme" content="light" />
-        <meta name="theme-color" content="#e8edee" />
+        <meta name="color-scheme" content="dark" />
+        <meta name="theme-color" content="#0b0a09" />
         <title>{@page_title}</title>
-        <link rel="preload" href={@gothic_font} as="font" type="font/woff2" crossorigin="anonymous" />
-        <link rel="preload" href={@literata_font} as="font" type="font/woff2" crossorigin="anonymous" />
+        {%for font <- @fonts}
+          <link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
+        {/for}
         <link rel="stylesheet" href={@maplibre_css} />
         <link rel="stylesheet" href={@app_css} />
         <script src={@boot_js}></script>
