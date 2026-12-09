@@ -151,8 +151,9 @@ defmodule TyphoonSaturdayWeb.StoryPage do
         </div>
       </section>
       {%for chapter <- @story.chapters}
-        <section id={chapter.id} class="chapter" data-section={chapter.id} data-chapter-id={chapter.id} data-camera={chapter.camera} aria-labelledby={chapter.heading_id} aria-current={if chapter.id == @active_chapter_id do "step" end}>
+        <section id={chapter.id} class="chapter" style={chapter.style} data-section={chapter.id} data-chapter-id={chapter.id} data-camera={chapter.camera} aria-labelledby={chapter.heading_id} aria-current={if chapter.id == @active_chapter_id do "step" end}>
           <div class="note note--lead">
+            <p class="chapter__kicker">{chapter.kicker}</p>
             <h2 id={chapter.heading_id} class="chapter__title">{chapter.title}</h2>
             {%if chapter.narration}
               <button class="listen" type="button" data-listen={chapter.id}><svg class="icon icon--play" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5 13 8l-8.5 5.5z" /></svg><svg class="icon icon--pause" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 3v10M11.5 3v10" /></svg><span class="listen__label">Listen</span><span class="listen__length">{chapter.narration.length}</span></button>

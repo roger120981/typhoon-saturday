@@ -302,8 +302,19 @@ defmodule TyphoonSaturdayWeb.StoryPageTest do
     refute html =~ "HoloMap.Control.Attribution"
   end
 
-  test "letters the chapter headings in ink, whatever the chapter", %{html: html} do
-    refute html =~ "--accent"
+  test "sets each chapter in its own accent, numbered among the others",
+       %{html: html, story: story} do
+    count = length(story.chapters)
+
+    for {chapter, n} <- Enum.with_index(story.chapters, 1) do
+      assert html =~
+               ~r{<section[^>]*id="#{chapter.id}"[^>]*style="--accent: #{chapter.accent}"}
+
+      [_, section] = Regex.split(~r{<section[^>]*id="#{chapter.id}"}, html, parts: 2)
+
+      assert section =~
+               ~r{\A[^>]*>\s*<div class="note note--lead">\s*<p class="chapter__kicker">Chapter #{n} of #{count}</p>}
+    end
   end
 
   test "starts with no active chapter", %{html: html} do

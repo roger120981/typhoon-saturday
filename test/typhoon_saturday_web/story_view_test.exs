@@ -46,9 +46,18 @@ defmodule TyphoonSaturdayWeb.StoryViewTest do
     assert %{us: "41\u00a0mph"} = Enum.find(note, &(&1[:value] == "18.5"))
   end
 
-  test "letters every chapter heading in ink: no chapter carries its own colour",
-       %{view: view} do
-    for chapter <- view.chapters, do: refute(Map.has_key?(chapter, :style), chapter.id)
+  test "hands each chapter's accent to the stylesheet, which tunes it to the page's palette" do
+    story = Content.story()
+    view = StoryView.build(story)
+
+    for {chapter, shown} <- Enum.zip(story.chapters, view.chapters) do
+      assert shown.style == "--accent: #{chapter.accent}", chapter.id
+    end
+  end
+
+  test "numbers each chapter among the seven", %{view: view} do
+    assert Enum.map(view.chapters, & &1.kicker) ==
+             for(n <- 1..7, do: "Chapter #{n} of 7")
   end
 
   test "gives each chapter its camera as JSON for the browser", %{view: view} do
